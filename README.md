@@ -2,11 +2,13 @@
 
 Kamu ilanını yapıştırın, size uygun olup olmadığını nedeniyle birlikte görün.
 
+**Hemen kullanın: https://sebinreceptaha.github.io/ilan-eleyici/**
+
 KPSS'li memur ve sözleşmeli personel ilanları ile kamu işçi ilanlarına bakar. Yaş, öğrenim, KPSS puanı, ikamet, askerlik, ehliyet, cinsiyet ve son başvuru tarihi gibi şartları girdiğiniz bilgilerle karşılaştırır.
 
 ## Nasıl kullanılır?
 
-1. `index.html` dosyasını indirip tarayıcıda açın. Kurulum gerekmez.
+1. [Siteyi açın](https://sebinreceptaha.github.io/ilan-eleyici/). Kurulum ve üyelik gerekmez. İsterseniz `index.html` dosyasını indirip kendi bilgisayarınızda da açabilirsiniz.
 2. Baktığınız ilan türünü seçin ve bilgilerinizi bir kez doldurun.
 3. İlan metnini yapıştırın ya da PDF, Word (.docx) veya TXT dosyasını sayfaya bırakın.
 4. İlan "Uygun", "Kontrol Edilecek" veya "Uygun Olmayan" olarak ayrılır, nedeni altında yazar.
