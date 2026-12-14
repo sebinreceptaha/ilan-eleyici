@@ -1,0 +1,2304 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6f8">
+<meta name="description" content="Kamu ilanını yapıştırın, size uygun olup olmadığını nedeniyle görün. Bilgileriniz cihazınızda kalır.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6ad0'/%3E%3Cpath d='M8 17l5.5 5.5L24 11' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>İlan Eleyici</title>
+<script>
+// Sayfa çizilmeden uygulanır, yoksa karanlık modda açılışta beyaz parlar. Seçim yapılmadıysa cihazın ayarı geçerlidir
+(() => {
+  let choice = null;
+  try { choice = localStorage.getItem('ilanTema'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8; --fg: #1c1f23; --hint: #5d6672; --panel: #fff; --border: #dde1e6; --muted-border: #cdd9ee;
+    --input-bg: #fff; --input-border: #c3c9d1; --card: #fff; --card-border: #dde1e6; --raised: #fff; --chip: #e8ebef; --alt: #6b7480;
+    --ok: #1a7a3e; --check: #8a5f00; --no: #c43131; --applied: #1f5fbf; --same: #7a4fb5; --expired: #8a5428; --cancelled: #56606c;
+    --ok-bg: #eef8f1; --check-bg: #fdf7e8; --no-bg: #fcefef; --applied-bg: #eef3fb; --same-bg: #f4effa; --expired-bg: #f9f2ec; --cancelled-bg: #eef0f3;
+    --ok-line: #1a8a45; --check-line: #d29100; --no-line: #c43131; --applied-line: #1f5fbf; --same-line: #7a4fb5; --expired-line: #a0683a; --cancelled-line: #6b7480;
+    --result-check: #ffcf4d; --accent: #1f5fbf; --danger: #c43131;
+  }
+  /* Koyu katmanlar: sayfa < bölüm < yazı kutusu ve kart < menü; yükseldikçe açılır */
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1116; --fg: #e6eaf0; --hint: #9eabba; --panel: #171c23; --border: #272f39; --muted-border: #2f3945;
+    --input-bg: #202731; --input-border: #465262; --card: #1d242d; --card-border: #323c49; --raised: #252d38; --chip: #364252; --alt: #2b3542;
+    --ok: #7ddba3; --check: #f0c96b; --no: #ff9d9d; --applied: #93c0ff; --same: #cdb2f5; --expired: #e8b88f; --cancelled: #b8c3d0;
+    --ok-bg: #15281f; --check-bg: #2b2516; --no-bg: #2e1c20; --applied-bg: #182a44; --same-bg: #261f36; --expired-bg: #2a211b; --cancelled-bg: #212932;
+    --ok-line: #357f55; --check-line: #8f7130; --no-line: #994a50; --applied-line: #3f6eb3; --same-line: #70579a; --expired-line: #855f45; --cancelled-line: #55616f;
+    --result-check: #f0c14b; --accent: #2f6ad0; --danger: #c93f3f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1080px; padding: 16px; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0; white-space: nowrap; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .profile { font-size: 14px; }
+  .profile summary strong { font-size: 16px; }
+  .profile summary .hint { margin: 0; }
+  .group { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 12px; }
+  .group > label { flex: 1 1 130px; min-width: 0; }
+  .group > #militaryField { flex: 0 1 220px; }
+  #birthField { flex: 2 1 250px; min-width: 0; font-size: 13px; color: var(--hint); }
+  #birthField > div { display: grid; grid-template-columns: 1fr 1.4fr 1.1fr; gap: 6px; }
+  #birthField select { min-width: 0; }
+  .group > fieldset { flex: 1 1 300px; }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; font-size: 13px; color: var(--hint); }
+  fieldset div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+  fieldset label { display: flex; align-items: center; padding: 7px 10px; border: 1px solid var(--input-border); border-radius: 6px; color: var(--fg); cursor: pointer; }
+  fieldset label:has(:checked) { border-color: var(--accent); background: var(--applied-bg); }
+  label { display: block; font-size: 13px; color: var(--hint); }
+  label[hidden] { display: none; }
+  input, select, textarea { width: 100%; margin-top: 3px; padding: 7px; font: inherit; border: 1px solid var(--input-border); border-radius: 6px; background: var(--input-bg); color: var(--fg); }
+  textarea { display: block; height: 130px; margin-top: 8px; resize: vertical; }
+  button { padding: 9px 18px; font: inherit; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button.alt { background: var(--alt); }
+  ::placeholder { color: var(--hint); opacity: 1; }
+  .bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .bar:first-child { margin-top: 0; }
+  .bar h2 { margin: 0; }
+  .bar button { flex-shrink: 0; }
+  .bar.top { margin: 0 0 12px; }
+  .topRight { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: transparent; border: 1px solid var(--input-border); color: var(--fg); font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .pill { min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 999px; padding: 4px; color: var(--fg); }
+  #pillName { flex: 1 1 170px; width: 170px; min-width: 0; margin: 0; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; text-overflow: ellipsis; }
+  #pillName:hover { background: var(--bg); }
+  #pillName:focus { outline: 2px solid var(--accent); background: var(--input-bg); }
+  #pillName::placeholder { color: var(--fg); opacity: 1; }
+  .pillMain { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 6px; font-size: 15px; color: inherit; cursor: text; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  dialog { max-width: min(420px, calc(100% - 32px)); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; background: var(--raised); color: var(--fg); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin-top: 0; }
+  dialog p { margin: 0 0 16px; }
+  #infoBtn { font: italic 700 19px/1 Georgia, 'Times New Roman', serif; }
+  .icon:hover { border-color: var(--accent); color: var(--applied); }
+  #infoDialog { max-width: min(540px, calc(100% - 32px)); }
+  #infoDialog h2 { font-size: 19px; }
+  #infoDialog h3 { margin: 16px 0 6px; font-size: 15px; color: var(--applied); }
+  #infoDialog p { margin: 0; }
+  #infoDialog ul, #infoDialog ol { margin: 0; padding-left: 20px; font-size: 14px; }
+  #infoDialog li { margin-bottom: 5px; }
+  #infoDialog .source { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
+  .source a { color: var(--applied); }
+  .pickRow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  @media (hover: none) { .pickRow .hint { display: none; } }
+  #dropZone:not([hidden]) { position: fixed; inset: 0; z-index: 50; display: grid; padding: 16px; background: rgba(0,0,0,.45); pointer-events: none; }
+  #dropZone > div { display: grid; place-content: center; text-align: center; border: 3px dashed var(--applied-line); border-radius: 12px; background: var(--applied-bg); color: var(--applied); font-size: 24px; font-weight: 700; }
+  #dropZone small { margin-top: 6px; font-size: 14px; font-weight: 400; color: var(--hint); }
+  .dialogActions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  button.danger { background: var(--danger); }
+  .dialogActions button:disabled { opacity: .5; cursor: default; }
+  .firstQuestion { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--fg); }
+  .firstQuestion legend { font-size: 14px; font-weight: 600; color: var(--fg); }
+  .firstQuestion label { font-size: 14px; }
+  .firstQuestion small { display: block; margin-top: 5px; font-weight: 400; }
+  .group[hidden] { display: none; }
+  #docField { flex-basis: 100%; }
+  .noKpss [id^=scoreField] .required { display: none; }
+  .kindTag { margin-right: 6px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--fg); font-size: 11px; font-weight: 600; vertical-align: 1px; }
+  summary { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+  summary::before { content: '\25B8'; }
+  details[open] > summary::before { content: '\25BE'; }
+  .required { color: var(--no); }
+  .miniBtn { padding: 3px 10px; font-size: 12px; }
+  .groupTitle { flex: 0 0 100%; font-weight: 600; font-size: 13px; color: var(--fg); margin-bottom: -3px; }
+  fieldset input { width: auto; margin: 0 5px 0 0; }
+  .fieldError { display: block; margin-top: 3px; font-size: 12px; color: var(--no); }
+  .fieldError:empty { display: none; }
+  label:has(.fieldError:not(:empty)) input { border-color: var(--danger); }
+  .invalid { border-color: var(--danger) !important; }
+  #profileMenu { flex-shrink: 0; }
+  #profileMenu > summary { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; justify-content: center; font-size: 18px; }
+  #profileMenu > summary:hover { background: var(--bg); }
+  #profileMenu > summary::before { content: '\25BE'; }
+  #profileMenu[open] > summary::before { content: '\25B4'; }
+  #profileMenu .menuPanel { right: -4px; top: calc(100% + 8px); width: 240px; }
+  #profileMenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: transparent; color: var(--fg); text-align: left; }
+  #profileMenu #deleteProfile { color: var(--no); }
+  #profileMenu button[hidden] { display: none; }
+  #profileMenu button:hover { background: var(--chip); }
+  #profileMenu button span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #profileList:not(:empty) { max-height: 50vh; overflow-y: auto; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  #results > .bar { margin: 0 0 10px; }
+  #results > .bar button { padding: 4px 12px; font-size: 13px; }
+  .menu { position: relative; }
+  .menu > summary { padding: 4px 12px; font-size: 13px; border: 1px solid var(--input-border); border-radius: 6px; list-style: none; }
+  .menuPanel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 180px; padding: 6px; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  #results .menuPanel button { padding: 9px 12px; font-size: 14px; text-align: left; background: transparent; color: var(--fg); }
+  #results .menuPanel button:hover { background: var(--chip); }
+  #results .menuPanel button:last-child { color: var(--no); border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; }
+  .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-bottom: 12px; }
+  .filters label { flex: 1 1 130px; min-width: 0; }
+  .filters .chip { flex: 0 1 auto; display: flex; align-items: center; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 6px; color: var(--fg); cursor: pointer; }
+  .filters .chip:has(:checked) { border-color: var(--accent); background: var(--applied-bg); }
+  .filters .chip input { width: auto; margin: 0 6px 0 0; }
+  .filterStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px; font-size: 14px; }
+  .hint { color: var(--hint); }
+  #filelist:empty { display: none; }
+  #pasteButton { display: block; width: 100%; margin-top: 10px; padding: 14px; font-size: 17px; }
+  .runRow { display: flex; gap: 8px; margin-top: 10px; }
+  .columns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .question { border: 2px solid var(--same-line); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; background: var(--same-bg); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: start; }
+  .tag.same { color: var(--same); }
+  .actions { flex-wrap: wrap; }
+  .columns > .tab { height: 100%; font-weight: 600; text-align: left; }
+  .columns > .tab:disabled { cursor: default; }
+  .columns > .tab[aria-expanded="true"] { box-shadow: inset 0 -5px 0 currentColor; }
+  .columns > .tab:not(:disabled)::before { content: '\25B8  '; }
+  .columns > .tab[aria-expanded="true"]::before { content: '\25BE  '; }
+  @media (max-width: 800px) { .columns { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .card { overflow-wrap: anywhere; }
+  .hint { font-size: 13px; margin: 6px 0; }
+  .card { border: 1px solid var(--card-border); border-left: 6px solid; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
+  .ok { border-left-color: var(--ok-line); }
+  .check { border-left-color: var(--check-line); }
+  .no { border-left-color: var(--no-line); }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card > summary { flex-wrap: nowrap; align-items: flex-start; }
+  .card > summary:hover h3 { text-decoration: underline; }
+  .card[open] > summary { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
+  .cardHead { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; }
+  .cardHead h3 { flex: 1 1 220px; min-width: 0; margin: 0; }
+  .cardWhy { flex: 0 0 100%; font-size: 13px; color: var(--hint); }
+  .card:not([open]) .cardHead h3, .card:not([open]) .cardWhy { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: 2; }
+  .card:not([open]) .cardWhy { -webkit-line-clamp: 1; }
+  .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--chip); color: var(--fg); }
+  .badge.urgent { background: var(--danger); color: #fff; }
+  .badge.soon { background: var(--result-check); color: #1c1f23; }
+  .badge.later { background: var(--accent); color: #fff; }
+  .terms { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0; font-size: 14px; }
+  .terms .hint { margin: 2px 0 0; }
+  .card .note { margin: 0; }
+  .card blockquote { white-space: pre-line; }
+  .tag { font-weight: 600; }
+  .tag.ok { color: var(--ok); } .tag.check { color: var(--check); } .tag.no { color: var(--no); }
+  .cancelled { border-left-color: var(--cancelled-line); }
+  .area { border: 2px solid; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+  .area[open] > .head { margin-bottom: 10px; }
+  .area > .card:last-child { margin-bottom: 0; }
+  .columns + .area { margin: 10px 0 0; }
+  .area-ok { border-color: var(--ok-line); background: var(--ok-bg); }
+  .area-check { border-color: var(--check-line); background: var(--check-bg); }
+  .area-no { border-color: var(--no-line); background: var(--no-bg); }
+  .area-expired { border-color: var(--expired-line); background: var(--expired-bg); }
+  .area-cancelled { border-color: var(--cancelled-line); background: var(--cancelled-bg); }
+  .area-same { border-color: var(--same-line); background: var(--same-bg); }
+  .area-applied { border-color: var(--applied-line); background: var(--applied-bg); }
+  .tag.applied { color: var(--applied); } .tag.expired { color: var(--expired); } .tag.cancelled { color: var(--cancelled); }
+  .row { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--muted-border); font-size: 14px; }
+  .row { flex-wrap: wrap; }
+  .row span:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+  .row span:nth-child(3) { white-space: nowrap; color: var(--hint); }
+  .row .warn { font-weight: 600; }
+  .row .urgent { color: var(--no); }
+  .search { display: block; box-sizing: border-box; width: 100%; margin: 0 0 10px; padding: 8px 12px; font: inherit; border: 1px solid var(--muted-border); border-radius: 6px; background: var(--input-bg); color: var(--fg); }
+  .row .note { flex: 1 1 100%; box-sizing: border-box; width: 100%; padding: 6px 10px; font: inherit; border: 1px solid var(--muted-border); border-radius: 6px; background: var(--input-bg); color: var(--fg); }
+  .row button { padding: 2px 10px; font-size: 12px; }
+  summary { cursor: pointer; }
+  .due { font-weight: 600; font-size: 14px; }
+  .actions { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+  .actions input { width: auto; }
+  .actions button { padding: 4px 12px; font-size: 13px; }
+  #message { white-space: pre-line; font-weight: 600; }
+  .result { margin-top: 10px; padding: 12px 16px; border-radius: 8px; background: #4a525c; color: #fff; overflow-wrap: anywhere; }
+  button.result { display: block; width: 100%; text-align: left; }
+  .result .go { margin-top: 6px; font-weight: 600; text-decoration: underline; }
+  .found { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .result strong { display: block; font-size: 22px; }
+  .result div { font-size: 14px; }
+  .result .why { margin-top: 4px; font-weight: 400; }
+  .result.ok { background: #17793d; } .result.no { background: #b82b2b; } .result.same { background: #6b3fa0; }
+  .result.check { background: var(--result-check); color: #1c1f23; }
+  blockquote { margin: 3px 0 6px;padding-left: 8px; border-left: 2px solid var(--input-border); font-size: 13px; color: var(--hint); }
+  @media (max-width: 560px) {
+    body { padding: 10px; }
+    section { padding: 12px; }
+    h1 { font-size: 18px; }
+    .bar.top { gap: 8px; }
+    .bar.top { flex-wrap: wrap; }
+    .topRight { display: contents; }
+    #infoBtn { margin-left: auto; }
+    .pill { flex: 1 0 100%; }
+    input, select, textarea { font-size: 16px; }
+    .group > #militaryField, #birthField { flex: 1 0 100%; }
+  }
+  /* Açılır listeler; desteklemeyen tarayıcıda kendi listesi açılır */
+  @supports (appearance: base-select) {
+    select, ::picker(select) { appearance: base-select; }
+    select { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; overflow: hidden; white-space: nowrap; cursor: pointer; }
+    select:hover { border-color: var(--applied-line); }
+    select:open { border-color: var(--applied-line); outline: 2px solid var(--applied-line); outline-offset: -1px; }
+    select::picker-icon { content: '\25BE'; flex-shrink: 0; color: var(--hint); transition: rotate .15s; }
+    select:open::picker-icon { rotate: 180deg; }
+    ::picker(select) { max-height: 320px; margin: 4px 0; padding: 5px; border: 1px solid var(--card-border); border-radius: 8px; background: var(--raised); color: var(--fg); box-shadow: 0 6px 20px rgba(0,0,0,.35); scrollbar-width: thin; }
+    option { display: flex; align-items: center; min-height: 0; padding: 8px 10px; border-radius: 5px; font-size: 14px; font-weight: 400; white-space: normal; cursor: pointer; }
+    option:hover, option:focus-visible { background: var(--chip); outline: none; }
+    option:checked { background: var(--applied-bg); color: var(--applied); font-weight: 600; }
+    option[hidden] { display: none; }
+    option:disabled { color: var(--hint); background: none; cursor: default; }
+    option::checkmark { order: 1; margin-left: auto; padding-left: 10px; }
+  }
+  input[type=checkbox] { accent-color: var(--accent); }
+  :is(input, textarea, button, summary):focus-visible { outline: 2px solid var(--applied); outline-offset: 1px; }
+  button:not(:disabled):hover { filter: brightness(1.08); }
+  [data-theme="dark"] {
+    section { border-radius: 12px; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.25); }
+    button.alt, .badge { box-shadow: inset 0 0 0 1px var(--input-border); }
+    button.alt:hover { background: var(--chip); }
+    .badge.urgent, .badge.soon, .badge.later { box-shadow: none; }
+    :is(input, textarea):hover, .chip:hover, fieldset label:hover { border-color: var(--applied-line); }
+    fieldset label:not(:has(:checked)), .filters .chip:not(:has(:checked)), .menu:not(#profileMenu) > summary { background: var(--input-bg); }
+    .area, .question { border-width: 1px; }
+    .columns > .tab:disabled { opacity: 1; }
+    .columns > .tab:not(:disabled):hover { filter: brightness(1.25); }
+    .card { border-left-width: 4px; border-radius: 8px; }
+    .menuPanel, dialog { border-color: var(--input-border); box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+    ::picker(select) { border-color: var(--input-border); box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    .result { background: #333d4a; }
+    .result.ok { background: #1b6a3c; } .result.no { background: #9b3036; } .result.same { background: #5d4189; }
+    .result.check { background: #5f4a17; color: #ffe7ad; }
+  }
+</style>
+</head>
+<body>
+<header class="bar top">
+  <h1>İlan Eleyici</h1>
+  <div class="topRight">
+    <button type="button" id="infoBtn" class="icon" aria-label="Uygulama hakkında" title="Uygulama hakkında">i</button>
+    <button type="button" id="themeBtn" class="icon" aria-label="Karanlık mod" title="Karanlık mod">🌙</button>
+    <div class="pill">
+      <label class="pillMain" title="Profil adını yazın">
+        <span id="avatar" class="avatar"></span>
+        <input type="text" id="pillName" maxlength="30" autocomplete="off" aria-label="Profil adı">
+      </label>
+      <details id="profileMenu" class="menu">
+        <summary aria-label="Diğer profiller" title="Diğer profiller"></summary>
+        <div class="menuPanel">
+          <div id="profileList"></div>
+          <button type="button" id="addProfile">+ Yeni profil</button>
+          <button type="button" id="deleteProfile">Bu profili sil</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<dialog id="infoDialog" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">İlan Eleyici hakkında</h2>
+  <p>Kamu ilanlarını girdiğiniz bilgilerle karşılaştırır, size uygun olup olmadığını ve nedenini gösterir. KPSS'li memur ve sözleşmeli personel ilanları ile kamu işçi ilanlarına bakar.</p>
+
+  <h3>Nasıl kullanılır?</h3>
+  <ol>
+    <li>Baktığınız ilan türünü seçin ve bilgilerinizi bir kez doldurun.</li>
+    <li>İlan metnini yapıştırın ya da PDF, Word (.docx) veya TXT dosyasını seçin. Bilgisayarda dosyaları sayfaya sürükleyebilirsiniz, birkaçı birden olur.</li>
+    <li>Sonuca bakın, başvurduğunuz ilanları işaretleyin.</li>
+    <li>Başka biri için de bakacaksanız sağ üstteki oktan yeni profil ekleyin.</li>
+  </ol>
+
+  <h3>Sonuçlar ne demek?</h3>
+  <ul>
+    <li><b>Uygun:</b> Okunan şartların hepsi size uyuyor.</li>
+    <li><b>Kontrol Edilecek:</b> Bir şart okunamadı veya kadroya göre değişiyor, ilana kendiniz bakın.</li>
+    <li><b>Uygun Olmayan:</b> En az bir şart size uymuyor. Nedeni ilanın altında yazar.</li>
+    <li>Kararı yanlış bulursanız "Kontrol Edilecekler"deki ilanı kendiniz "Uygun" veya "Uygun değil" yapabilirsiniz.</li>
+  </ul>
+
+  <h3>Bilgileriniz nerede?</h3>
+  <ul>
+    <li>Profiliniz, ilanlarınız ve notlarınız yalnızca bu cihazdaki tarayıcıda saklanır. Seçtiğiniz dosyalar da burada okunur, hiçbir yere gönderilmez.</li>
+    <li>Üyelik, reklam ve takip yoktur.</li>
+    <li>PDF okuma aracı açılışta internetten (cdnjs) indirilir. Bu sırada bilgileriniz gönderilmez.</li>
+    <li>Bu tarayıcıyı kullanan başka biri kayıtlarınızı görebilir. Ortak bilgisayarda işiniz bitince bilgilerinizi ve ilanlarınızı silin.</li>
+    <li>Tarayıcı verilerini temizlerseniz kayıtlar da silinir. "İşlemler" menüsündeki yedek ilanlarınızı ve notlarınızı kapsar, profil bilgilerinizi kapsamaz.</li>
+  </ul>
+
+  <h3>Bilmeniz gerekenler</h3>
+  <ul>
+    <li>Sabit kurallarla çalışır, yapay zeka kullanmaz ve yanılabilir. Başvurmadan önce ilanın aslını mutlaka okuyun.</li>
+    <li>Resimleri ve taranmış (fotoğraf gibi) PDF'leri okuyamaz. Böyle ilanlarda metni yapıştırın.</li>
+    <li>Resmî bir uygulama değildir; ÖSYM veya başka bir kurumla bağlantısı yoktur.</li>
+  </ul>
+
+  <p class="source"><a href="https://github.com/sebinreceptaha/ilan-eleyici" target="_blank" rel="noopener">Projenin GitHub sayfası</a></p>
+
+  <div class="dialogActions"><button type="button" id="infoClose" autofocus>Kapat</button></div>
+</dialog>
+
+<dialog id="askDialog" aria-labelledby="askText">
+  <p id="askText"></p>
+  <div class="dialogActions">
+    <button type="button" id="askNo" class="alt" autofocus>Vazgeç</button>
+    <button type="button" id="askYes"></button>
+  </div>
+</dialog>
+
+<section class="profile">
+  <details id="profileBox">
+    <summary>
+      <strong>1. Benim bilgilerim</strong> <span id="profileLine"></span> <span id="profileProgress" class="hint"></span>
+      <button type="button" id="clearProfile" class="alt miniBtn">Bilgileri temizle</button>
+    </summary>
+    <form id="profile">
+      <fieldset class="firstQuestion"><legend>Hangi ilanlara bakıyorsunuz?</legend><div>
+        <label><input type="checkbox" name="categories" value="kpss">Kamu memur / sözleşmeli (KPSS)</label>
+        <label><input type="checkbox" name="categories" value="isci">Kamu işçi</label>
+      </div><small class="hint">Birden fazla seçebilirsiniz.</small></fieldset>
+      <div class="group">
+      <div class="groupTitle">Kimlik bilgileri</div>
+      <div id="birthField" role="group" aria-labelledby="birthLabel">
+        <span id="birthLabel">Doğum tarihi <span class="required">*</span></span>
+        <div>
+          <select id="birthDay" aria-label="Gün"><option value="">Gün</option></select>
+          <select id="birthMonth" aria-label="Ay"><option value="">Ay</option></select>
+          <select id="birthYear" aria-label="Yıl"><option value="">Yıl</option></select>
+        </div>
+        <input type="hidden" name="birth">
+      </div>
+      <label>Cinsiyet <span class="required">*</span><select name="gender"><option value="">Seçin</option><option value="e">Erkek</option><option value="k">Kadın</option></select></label>
+      <label>Yaşadığınız il <span class="required">*</span><select name="city"><option value="">Seçin</option></select></label>
+      </div>
+
+      <div class="group">
+      <div class="groupTitle">Öğrenim ve sınav</div>
+      <label>Öğrenim <span class="required">*</span><select name="edu"><option value="">Seçin</option><option value="1">İlköğretim</option><option value="2">Lise</option><option value="3">Önlisans</option><option value="4">Lisans</option></select></label>
+      <label id="scoreField94">Lise puanı (P94) <span class="required">*</span><input type="number" name="p94" placeholder="Girmediyseniz 0" min="0" max="100" step="any"></label>
+      <label id="scoreField93">Önlisans puanı (P93) <span class="required">*</span><input type="number" name="p93" placeholder="Girmediyseniz 0" min="0" max="100" step="any"></label>
+      <label id="scoreField3">Lisans puanı (P3) <span class="required">*</span><input type="number" name="p3" placeholder="Girmediyseniz 0" min="0" max="100" step="any"></label>
+      <label>Bölüm / alan<input type="text" name="dept" maxlength="80" placeholder="örn. büro yönetimi" title="İlanda aranan bölüm/alan şartını sizin bölümünüzle karşılaştırmak için kullanılır"></label>
+      <label>KPSS yılı<select name="year"><option value="">Seçin</option></select></label>
+      <label>Şu an öğrenci misiniz?<select name="student"><option value="">Seçin</option><option value="yok">Hayır</option><option value="orgun">Evet, örgün (yüz yüze)</option><option value="acik">Evet, açıköğretim / uzaktan</option></select></label>
+      </div>
+
+      <div class="group">
+      <div class="groupTitle">Askerlik ve ehliyet</div>
+      <label id="militaryField">Askerlik <span class="required">*</span><select name="military"><option value="">Seçin</option><option value="yapildi">Yaptım</option><option value="muaf">Muafım</option><option value="tecil">Tecilli (ertelenmiş)</option><option value="yapmadi">Yapmadım, tecilim de yok</option></select></label>
+      <fieldset id="licenseField"><legend>Ehliyet sınıfı</legend><div></div></fieldset>
+      </div>
+
+      <div class="group" id="workerGroup">
+      <div class="groupTitle">İşçi ilanları için</div>
+      <label>Yaşadığınız ilçe<select name="district"></select></label>
+      <label>En uzun deneyiminiz hangi işte?<select name="job"><option value="">Seçin</option></select></label>
+      <label>Bu işteki süreniz<select name="months"><option value="">Seçin</option><option value="0">Deneyimim yok</option><option value="3">3 ay</option><option value="6">6 ay</option><option value="12">1 yıl</option><option value="24">2 yıl</option><option value="36">3 yıl</option><option value="60">5 yıl ve üzeri</option></select></label>
+      <fieldset id="docField"><legend>Belgeleriniz</legend><div></div></fieldset>
+      </div>
+    </form>
+  </details>
+</section>
+
+<section>
+  <div class="bar">
+    <h2>2. İlan incele</h2>
+    <span class="pickRow"><span class="hint">Dosyayı sürükleyip bırakabilirsiniz</span><button type="button" id="pick">Dosya Seç</button></span>
+    <input type="file" id="files" accept=".pdf,.docx,.doc,.txt" multiple hidden>
+  </div>
+  <div class="hint" id="filelist"></div>
+  <button type="button" id="pasteButton">Yapıştır</button>
+  <textarea id="paste" aria-label="İlan metni"></textarea>
+  <div class="runRow"><button id="run">Kontrol et</button><button id="clear" class="alt">Kutuyu temizle</button></div>
+  <div id="message" role="status"></div>
+  <div id="warning" class="tag no"></div>
+</section>
+
+<section id="results" hidden></section>
+
+<div id="dropZone" hidden><div>Dosyayı buraya bırakın<small>PDF, Word (.docx) veya TXT</small></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lower = s => s.toLocaleLowerCase('tr');
+const PROVINCES = ('adana adıyaman afyonkarahisar ağrı amasya ankara antalya artvin aydın balıkesir bilecik bingöl bitlis bolu burdur bursa ' +
+  'çanakkale çankırı çorum denizli diyarbakır edirne elazığ erzincan erzurum eskişehir gaziantep giresun gümüşhane hakkari hatay ısparta mersin ' +
+  'istanbul izmir kars kastamonu kayseri kırklareli kırşehir kocaeli konya kütahya malatya manisa kahramanmaraş mardin muğla muş nevşehir niğde ' +
+  'ordu rize sakarya samsun siirt sinop sivas tekirdağ tokat trabzon tunceli şanlıurfa uşak van yozgat zonguldak aksaray bayburt karaman ' +
+  'kırıkkale batman şırnak bartın ardahan ığdır yalova karabük kilis osmaniye düzce').split(' ');
+// Türkiye'nin bütün ilçeleri, ile göre
+const DISTRICTS = {
+  adana: 'Aladağ,Ceyhan,Çukurova,Feke,İmamoğlu,Karaisalı,Karataş,Kozan,Pozantı,Saimbeyli,Sarıçam,Seyhan,Tufanbeyli,Yumurtalık,Yüreğir',
+  adıyaman: 'Besni,Çelikhan,Gerger,Gölbaşı,Kahta,Merkez,Samsat,Sincik,Tut',
+  afyonkarahisar: 'Başmakçı,Bayat,Bolvadin,Çay,Çobanlar,Dazkırı,Dinar,Emirdağ,Evciler,Hocalar,İhsaniye,İscehisar,Kızılören,Merkez,Sandıklı,Sinanpaşa,Sultandağı,Şuhut',
+  ağrı: 'Diyadin,Doğubayazıt,Eleşkirt,Hamur,Merkez,Patnos,Taşlıçay,Tutak',
+  amasya: 'Göynücek,Gümüşhacıköy,Hamamözü,Merkez,Merzifon,Suluova,Taşova',
+  ankara: 'Akyurt,Altındağ,Ayaş,Bala,Beypazarı,Çamlıdere,Çankaya,Çubuk,Elmadağ,Etimesgut,Evren,Gölbaşı,Güdül,Haymana,Kahramankazan,Kalecik,Keçiören,Kızılcahamam,Mamak,Nallıhan,Polatlı,Pursaklar,Sincan,Şereflikoçhisar,Yenimahalle',
+  antalya: 'Akseki,Aksu,Alanya,Demre,Döşemealtı,Elmalı,Finike,Gazipaşa,Gündoğmuş,İbradı,Kaş,Kemer,Kepez,Konyaaltı,Korkuteli,Kumluca,Manavgat,Muratpaşa,Serik',
+  artvin: 'Ardanuç,Arhavi,Borçka,Hopa,Kemalpaşa,Merkez,Murgul,Şavşat,Yusufeli',
+  aydın: 'Bozdoğan,Buharkent,Çine,Didim,Efeler,Germencik,İncirliova,Karacasu,Karpuzlu,Koçarlı,Köşk,Kuşadası,Kuyucak,Nazilli,Söke,Sultanhisar,Yenipazar',
+  balıkesir: 'Altıeylül,Ayvalık,Balya,Bandırma,Bigadiç,Burhaniye,Dursunbey,Edremit,Erdek,Gömeç,Gönen,Havran,İvrindi,Karesi,Kepsut,Manyas,Marmara,Savaştepe,Sındırgı,Susurluk',
+  bilecik: 'Bozüyük,Gölpazarı,İnhisar,Merkez,Osmaneli,Pazaryeri,Söğüt,Yenipazar',
+  bingöl: 'Adaklı,Genç,Karlıova,Kiğı,Merkez,Solhan,Yayladere,Yedisu',
+  bitlis: 'Adilcevaz,Ahlat,Güroymak,Hizan,Merkez,Mutki,Tatvan',
+  bolu: 'Dörtdivan,Gerede,Göynük,Kıbrıscık,Mengen,Merkez,Mudurnu,Seben,Yeniçağa',
+  burdur: 'Ağlasun,Altınyayla,Bucak,Çavdır,Çeltikçi,Gölhisar,Karamanlı,Kemer,Merkez,Tefenni,Yeşilova',
+  bursa: 'Büyükorhan,Gemlik,Gürsu,Harmancık,İnegöl,İznik,Karacabey,Keles,Kestel,Mudanya,Mustafakemalpaşa,Nilüfer,Orhaneli,Orhangazi,Osmangazi,Yenişehir,Yıldırım',
+  çanakkale: 'Ayvacık,Bayramiç,Biga,Bozcaada,Çan,Eceabat,Ezine,Gelibolu,Gökçeada,Lapseki,Merkez,Yenice',
+  çankırı: 'Atkaracalar,Bayramören,Çerkeş,Eldivan,Ilgaz,Kızılırmak,Korgun,Kurşunlu,Merkez,Orta,Şabanözü,Yapraklı',
+  çorum: 'Alaca,Bayat,Boğazkale,Dodurga,İskilip,Kargı,Laçin,Mecitözü,Merkez,Oğuzlar,Ortaköy,Osmancık,Sungurlu,Uğurludağ',
+  denizli: 'Acıpayam,Babadağ,Baklan,Bekilli,Beyağaç,Bozkurt,Buldan,Çal,Çameli,Çardak,Çivril,Güney,Honaz,Kale,Merkezefendi,Pamukkale,Sarayköy,Serinhisar,Tavas',
+  diyarbakır: 'Bağlar,Bismil,Çermik,Çınar,Çüngüş,Dicle,Eğil,Ergani,Hani,Hazro,Kayapınar,Kocaköy,Kulp,Lice,Silvan,Sur,Yenişehir',
+  edirne: 'Enez,Havsa,İpsala,Keşan,Lalapaşa,Meriç,Merkez,Süloğlu,Uzunköprü',
+  elazığ: 'Ağın,Alacakaya,Arıcak,Baskil,Karakoçan,Keban,Kovancılar,Maden,Merkez,Palu,Sivrice',
+  erzincan: 'Çayırlı,İliç,Kemah,Kemaliye,Merkez,Otlukbeli,Refahiye,Tercan,Üzümlü',
+  erzurum: 'Aşkale,Aziziye,Çat,Hınıs,Horasan,İspir,Karaçoban,Karayazı,Köprüköy,Narman,Oltu,Olur,Palandöken,Pasinler,Pazaryolu,Şenkaya,Tekman,Tortum,Uzundere,Yakutiye',
+  eskişehir: 'Alpu,Beylikova,Çifteler,Günyüzü,Han,İnönü,Mahmudiye,Mihalgazi,Mihalıççık,Odunpazarı,Sarıcakaya,Seyitgazi,Sivrihisar,Tepebaşı',
+  gaziantep: 'Araban,İslahiye,Karkamış,Nizip,Nurdağı,Oğuzeli,Şahinbey,Şehitkamil,Yavuzeli',
+  giresun: 'Alucra,Bulancak,Çamoluk,Çanakçı,Dereli,Doğankent,Espiye,Eynesil,Görele,Güce,Keşap,Merkez,Piraziz,Şebinkarahisar,Tirebolu,Yağlıdere',
+  gümüşhane: 'Kelkit,Köse,Kürtün,Merkez,Şiran,Torul',
+  hakkari: 'Çukurca,Derecik,Merkez,Şemdinli,Yüksekova',
+  hatay: 'Altınözü,Antakya,Arsuz,Belen,Defne,Dörtyol,Erzin,Hassa,İskenderun,Kırıkhan,Kumlu,Payas,Reyhanlı,Samandağ,Yayladağı',
+  ısparta: 'Aksu,Atabey,Eğirdir,Gelendost,Gönen,Keçiborlu,Merkez,Senirkent,Sütçüler,Şarkikaraağaç,Uluborlu,Yalvaç,Yenişarbademli',
+  mersin: 'Akdeniz,Anamur,Aydıncık,Bozyazı,Çamlıyayla,Erdemli,Gülnar,Mezitli,Mut,Silifke,Tarsus,Toroslar,Yenişehir',
+  istanbul: 'Adalar,Arnavutköy,Ataşehir,Avcılar,Bağcılar,Bahçelievler,Bakırköy,Başakşehir,Bayrampaşa,Beşiktaş,Beykoz,Beylikdüzü,Beyoğlu,Büyükçekmece,Çatalca,Çekmeköy,Esenler,Esenyurt,Eyüpsultan,Fatih,Gaziosmanpaşa,Güngören,Kadıköy,Kağıthane,Kartal,Küçükçekmece,Maltepe,Pendik,Sancaktepe,Sarıyer,Silivri,Sultanbeyli,Sultangazi,Şile,Şişli,Tuzla,Ümraniye,Üsküdar,Zeytinburnu',
+  izmir: 'Aliağa,Balçova,Bayındır,Bayraklı,Bergama,Beydağ,Bornova,Buca,Çeşme,Çiğli,Dikili,Foça,Gaziemir,Güzelbahçe,Karabağlar,Karaburun,Karşıyaka,Kemalpaşa,Kınık,Kiraz,Konak,Menderes,Menemen,Narlıdere,Ödemiş,Seferihisar,Selçuk,Tire,Torbalı,Urla',
+  kars: 'Akyaka,Arpaçay,Digor,Kağızman,Merkez,Sarıkamış,Selim,Susuz',
+  kastamonu: 'Abana,Ağlı,Araç,Azdavay,Bozkurt,Cide,Çatalzeytin,Daday,Devrekani,Doğanyurt,Hanönü,İhsangazi,İnebolu,Küre,Merkez,Pınarbaşı,Seydiler,Şenpazar,Taşköprü,Tosya',
+  kayseri: 'Akkışla,Bünyan,Develi,Felahiye,Hacılar,İncesu,Kocasinan,Melikgazi,Özvatan,Pınarbaşı,Sarıoğlan,Sarız,Talas,Tomarza,Yahyalı,Yeşilhisar',
+  kırklareli: 'Babaeski,Demirköy,Kofçaz,Lüleburgaz,Merkez,Pehlivanköy,Pınarhisar,Vize',
+  kırşehir: 'Akçakent,Akpınar,Boztepe,Çiçekdağı,Kaman,Merkez,Mucur',
+  kocaeli: 'Başiskele,Çayırova,Darıca,Derince,Dilovası,Gebze,Gölcük,İzmit,Kandıra,Karamürsel,Kartepe,Körfez',
+  konya: 'Ahırlı,Akören,Akşehir,Altınekin,Beyşehir,Bozkır,Cihanbeyli,Çeltik,Çumra,Derbent,Derebucak,Doğanhisar,Emirgazi,Ereğli,Güneysınır,Hadim,Halkapınar,Hüyük,Ilgın,Kadınhanı,Karapınar,Karatay,Kulu,Meram,Sarayönü,Selçuklu,Seydişehir,Taşkent,Tuzlukçu,Yalıhüyük,Yunak',
+  kütahya: 'Altıntaş,Aslanapa,Çavdarhisar,Domaniç,Dumlupınar,Emet,Gediz,Hisarcık,Merkez,Pazarlar,Simav,Şaphane,Tavşanlı',
+  malatya: 'Akçadağ,Arapgir,Arguvan,Battalgazi,Darende,Doğanşehir,Doğanyol,Hekimhan,Kale,Kuluncak,Pütürge,Yazıhan,Yeşilyurt',
+  manisa: 'Ahmetli,Akhisar,Alaşehir,Demirci,Gölmarmara,Gördes,Kırkağaç,Köprübaşı,Kula,Salihli,Sarıgöl,Saruhanlı,Selendi,Soma,Şehzadeler,Turgutlu,Yunusemre',
+  kahramanmaraş: 'Afşin,Andırın,Çağlayancerit,Dulkadiroğlu,Ekinözü,Elbistan,Göksun,Nurhak,Onikişubat,Pazarcık,Türkoğlu',
+  mardin: 'Artuklu,Dargeçit,Derik,Kızıltepe,Mazıdağı,Midyat,Nusaybin,Ömerli,Savur,Yeşilli',
+  muğla: 'Bodrum,Dalaman,Datça,Fethiye,Kavaklıdere,Köyceğiz,Marmaris,Menteşe,Milas,Ortaca,Seydikemer,Ula,Yatağan',
+  muş: 'Bulanık,Hasköy,Korkut,Malazgirt,Merkez,Varto',
+  nevşehir: 'Acıgöl,Avanos,Derinkuyu,Gülşehir,Hacıbektaş,Kozaklı,Merkez,Ürgüp',
+  niğde: 'Altunhisar,Bor,Çamardı,Çiftlik,Merkez,Ulukışla',
+  ordu: 'Akkuş,Altınordu,Aybastı,Çamaş,Çatalpınar,Çaybaşı,Fatsa,Gölköy,Gülyalı,Gürgentepe,İkizce,Kabadüz,Kabataş,Korgan,Kumru,Mesudiye,Perşembe,Ulubey,Ünye',
+  rize: 'Ardeşen,Çamlıhemşin,Çayeli,Derepazarı,Fındıklı,Güneysu,Hemşin,İkizdere,İyidere,Kalkandere,Merkez,Pazar',
+  sakarya: 'Adapazarı,Akyazı,Arifiye,Erenler,Ferizli,Geyve,Hendek,Karapürçek,Karasu,Kaynarca,Kocaali,Pamukova,Sapanca,Serdivan,Söğütlü,Taraklı',
+  samsun: '19 Mayıs,Alaçam,Asarcık,Atakum,Ayvacık,Bafra,Canik,Çarşamba,Havza,İlkadım,Kavak,Ladik,Salıpazarı,Tekkeköy,Terme,Vezirköprü,Yakakent',
+  siirt: 'Baykan,Eruh,Kurtalan,Merkez,Pervari,Şirvan,Tillo',
+  sinop: 'Ayancık,Boyabat,Dikmen,Durağan,Erfelek,Gerze,Merkez,Saraydüzü,Türkeli',
+  sivas: 'Akıncılar,Altınyayla,Divriği,Doğanşar,Gemerek,Gölova,Gürün,Hafik,İmranlı,Kangal,Koyulhisar,Merkez,Suşehri,Şarkışla,Ulaş,Yıldızeli,Zara',
+  tekirdağ: 'Çerkezköy,Çorlu,Ergene,Hayrabolu,Kapaklı,Malkara,Marmaraereğlisi,Muratlı,Saray,Süleymanpaşa,Şarköy',
+  tokat: 'Almus,Artova,Başçiftlik,Erbaa,Merkez,Niksar,Pazar,Reşadiye,Sulusaray,Turhal,Yeşilyurt,Zile',
+  trabzon: 'Akçaabat,Araklı,Arsin,Beşikdüzü,Çarşıbaşı,Çaykara,Dernekpazarı,Düzköy,Hayrat,Köprübaşı,Maçka,Of,Ortahisar,Sürmene,Şalpazarı,Tonya,Vakfıkebir,Yomra',
+  tunceli: 'Çemişgezek,Hozat,Mazgirt,Merkez,Nazımiye,Ovacık,Pertek,Pülümür',
+  şanlıurfa: 'Akçakale,Birecik,Bozova,Ceylanpınar,Eyyübiye,Halfeti,Haliliye,Harran,Hilvan,Karaköprü,Siverek,Suruç,Viranşehir',
+  uşak: 'Banaz,Eşme,Karahallı,Merkez,Sivaslı,Ulubey',
+  van: 'Bahçesaray,Başkale,Çaldıran,Çatak,Edremit,Erciş,Gevaş,Gürpınar,İpekyolu,Muradiye,Özalp,Saray,Tuşba',
+  yozgat: 'Akdağmadeni,Aydıncık,Boğazlıyan,Çandır,Çayıralan,Çekerek,Kadışehri,Merkez,Saraykent,Sarıkaya,Sorgun,Şefaatli,Yenifakılı,Yerköy',
+  zonguldak: 'Alaplı,Çaycuma,Devrek,Ereğli,Gökçebey,Kilimli,Kozlu,Merkez',
+  aksaray: 'Ağaçören,Eskil,Gülağaç,Güzelyurt,Merkez,Ortaköy,Sarıyahşi,Sultanhanı',
+  bayburt: 'Aydıntepe,Demirözü,Merkez',
+  karaman: 'Ayrancı,Başyayla,Ermenek,Kazımkarabekir,Merkez,Sarıveliler',
+  kırıkkale: 'Bahşılı,Balışeyh,Çelebi,Delice,Karakeçili,Keskin,Merkez,Sulakyurt,Yahşihan',
+  batman: 'Beşiri,Gercüş,Hasankeyf,Kozluk,Merkez,Sason',
+  şırnak: 'Beytüşşebap,Cizre,Güçlükonak,İdil,Merkez,Silopi,Uludere',
+  bartın: 'Amasra,Kurucaşile,Merkez,Ulus',
+  ardahan: 'Çıldır,Damal,Göle,Hanak,Merkez,Posof',
+  ığdır: 'Aralık,Karakoyunlu,Merkez,Tuzluca',
+  yalova: 'Altınova,Armutlu,Çınarcık,Çiftlikköy,Merkez,Termal',
+  karabük: 'Eflani,Eskipazar,Merkez,Ovacık,Safranbolu,Yenice',
+  kilis: 'Elbeyli,Merkez,Musabeyli,Polateli',
+  osmaniye: 'Bahçe,Düziçi,Hasanbeyli,Kadirli,Merkez,Sumbas,Toprakkale',
+  düzce: 'Akçakoca,Cumayeri,Çilimli,Gölyaka,Gümüşova,Kaynaşlı,Merkez,Yığılca'
+};
+for (const c in DISTRICTS) DISTRICTS[c] = DISTRICTS[c].split(',');
+const hasWord = (s, w) => new RegExp('(?<![a-zçğıöşü])' + w + '(?![a-zçğıöşü])').test(s);
+const LEVELS = { 1: 'İlköğretim', 2: 'Lise', 3: 'Önlisans', 4: 'Lisans' };
+const MONTHS = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
+
+const capital = c => c[0].toLocaleUpperCase('tr') + c.slice(1);
+const num = s => parseFloat(String(s).replace(',', '.'));
+const fmtDate = d => d.toLocaleDateString('tr-TR');
+// Bazı PDF ve siteler Türkçe harfleri ayrışık ya da görünmez karakterlerle verir
+const clean = s => s.normalize('NFC').replace(/\p{Cf}/gu, '');
+
+// Kullanıcının bilgileri koda yazılmaz; formdan alınır ve yalnızca tarayıcıda saklanır
+// Birden fazla profil tutulabilir (farklı kişiler aynı cihazı kullanabilir); her birinin bilgileri ayrı tutulur
+const PROFILES = 'ilanProfiller';
+const ACTIVE_PROFILE = 'ilanAktifProfil';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function loadProfiles() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PROFILES));
+    if (Array.isArray(list) && list.length) return list;
+  } catch {}
+  // Eski tek profilli sürümden geçiş
+  let legacy = {};
+  try { legacy = JSON.parse(localStorage.getItem('ilanProfil')) || {}; } catch {}
+  return [{ id: newId(), ...legacy }];
+}
+function saveProfiles(list) {
+  try { localStorage.setItem(PROFILES, JSON.stringify(list)); } catch { $('warning').textContent = 'Bilgileriniz bu tarayıcıda kaydedilemedi.'; }
+}
+let userProfiles = loadProfiles();
+let activeId = userProfiles.some(p => p.id === localStorage.getItem(ACTIVE_PROFILE)) ? localStorage.getItem(ACTIVE_PROFILE) : userProfiles[0].id;
+function saveActiveId() {
+  try { localStorage.setItem(ACTIVE_PROFILE, activeId); } catch {}
+}
+const activeProfile = () => userProfiles.find(p => p.id === activeId) || userProfiles[0];
+
+// Sınır dışı değer (99999 puan, 2045 doğumlu) değerlendirmeye girmez
+const isoYearsAgo = years => {
+  const d = new Date();
+  return [d.getFullYear() - years, String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+};
+const BIRTH_MIN = isoYearsAgo(80), BIRTH_MAX = isoYearsAgo(15);
+const SCORE_FIELDS = ['p3', 'p93', 'p94'];
+function inRange(name, value) {
+  if (name === 'birth') return value >= BIRTH_MIN && value <= BIRTH_MAX;
+  if (SCORE_FIELDS.includes(name)) return num(value) >= 0 && num(value) <= 100;
+  return true;
+}
+
+// Deneyim listeden seçilir: serbest yazıda tek harf hatası sonucu değiştirir
+const JOBS = {
+  temizlik: { name: 'Temizlik', re: /temizli/ },
+  buro: { name: 'Büro / sekreterlik', re: /büro|sekreter|evrak|arşiv/ },
+  sofor: { name: 'Şoförlük', re: /şoför|sürücülü|araç kullan/ },
+  guvenlik: { name: 'Güvenlik', re: /güvenlik görevli|özel güvenlik|bekçi/ },
+  mutfak: { name: 'Aşçılık / mutfak', re: /aşçı|mutfak|yemek (yap|piş|üret)/ },
+  garson: { name: 'Garsonluk / servis', re: /garson|servis elemanı/ },
+  insaat: { name: 'İnşaat / boya / sıva', re: /inşaat|badana|boya|duvar|sıva|fayans|seramik/ },
+  elektrik: { name: 'Elektrik', re: /elektrik/ },
+  tesisat: { name: 'Tesisat / kalorifer', re: /tesisat|kalorifer/ },
+  kaynak: { name: 'Kaynakçılık', re: /kaynakçı|kaynak (işi|işleri|yap)/ },
+  makine: { name: 'İş makinesi kullanma', re: /iş makine|kepçe|loder|greyder|ekskavatör|forklift/ },
+  bakim: { name: 'Makine bakım / onarım', re: /makine bakım|bakım[ -]*onarım|motor (usta|tamir|teknisyen)/ },
+  tarim: { name: 'Tarım / hayvancılık', re: /tarım|tarla|sera(?![a-zçğıöşü])|hayvan/ },
+  bahce: { name: 'Park / bahçe', re: /bahçıvan|bahçe|peyzaj/ },
+  hasta: { name: 'Hasta / yaşlı / çocuk bakımı', re: /(hasta|yaşlı|engelli|çocuk) bakım/ },
+  depo: { name: 'Depo / taşıma', re: /depo|ambar|hamal|taşıma işçi|yükleme/ },
+  cagri: { name: 'Çağrı merkezi', re: /çağrı merkez/ },
+  diger: { name: 'Diğer' }
+};
+const plain = s => lower(clean(s)).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+const key = s => plain(s).replace(/[^a-z0-9]/g, '');
+// İlanda "Osman gazi" gibi ayrı yazılmış olabilir
+const townRe = town => '(?<![a-z0-9])' + [...town].join(' ?') + '(?![a-z0-9])';
+const hasTown = (text, town) => new RegExp(townRe(town)).test(plain(text));
+// "Araç", "Genç", "Kale" gibi adlar sıradan kelime de olabilir: yanında il adı veya "ilçe" aranır
+const namesTown = (text, town, city) => new RegExp(`${plain(city)}( ili)?[ /,-]{1,3}${townRe(town)}|${townRe(town)}[ /,-]{1,3}(${plain(city)}|ilce)`).test(plain(text));
+
+// İşçi ilanlarında ayrıca istenen belgeler
+const DOCS = {
+  src: { name: 'SRC', re: /(?<![a-zçğıöşü])src(?![a-zçğıöşü])/ },
+  psiko: { name: 'Psikoteknik', re: /psikotekni/ },
+  myk: { name: 'Mesleki yeterlilik (MYK)', re: /mesleki yeterlilik belge|(?<![a-zçğıöşü])myk(?![a-zçğıöşü])/ },
+  usta: { name: 'Ustalık / kalfalık', re: /ustalık|kalfalık/ },
+  operator: { name: 'Operatörlük', re: /operatör(lük|lüğü)? (belge|sertifika)|iş makine(si|leri) (kullanma|operatör)/ },
+  guvenlik: { name: 'Özel güvenlik kimliği', re: /özel güvenlik (görevlisi )?(kimlik|çalışma izni)/ }
+};
+
+function buildProfile(d) {
+  const scores = {};
+  for (const t of ['3', '93', '94']) if (d['p' + t] && inRange('p' + t, d['p' + t])) scores[t] = num(d['p' + t]);
+  const [y, m, day] = (inRange('birth', d.birth || '') ? d.birth : '').split('-').map(Number);
+  return {
+    scores, birth: y ? new Date(y, m - 1, day) : null, edu: Number(d.edu) || 0, dept: lower(clean(d.dept || '')).trim(),
+    gender: d.gender || '', year: Number(d.year) || null, licenses: d.licenses || [], city: d.city || '', military: d.military || '', student: d.student || '',
+    worker: (d.categories || []).includes('isci'), district: key(d.district || ''), townName: d.district || '', job: JOBS[d.job] ? d.job : '',
+    months: d.months ? Number(d.months) : null, docs: d.docs || []
+  };
+}
+let ME = buildProfile(activeProfile());
+
+// Satırları birleştirip maddelere/cümlelere ayırır.
+function clauses(text) {
+  const blocks = [];
+  let cur = '';
+  for (const raw of text.split(/\r?\n/)) {
+    // Bölüm numarası ("2.1.2. ", "3.10 Biyometrik") yeni madde başlatır; tarih sanılmasın diye atılır.
+    // Ardından küçük harf gelen "17.00 itibarıyla" ya da "1.67 metre" saat veya ölçüdür.
+    const numbered = /^\s*\d{1,2}(\.\d{1,2})+(\.\s+|\s+(?=[A-ZÇĞİÖŞÜ]|\d{1,3}\s))/;
+    const line = raw.replace(numbered, '').trim();
+    const starts = numbered.test(raw) || /^([-•●▪*–]|[a-zçğış]\)|\d{1,2}[).-]\s|[IVX]+\s*[-–.]\s)/.test(line);
+    if (!line || starts) { if (cur) blocks.push(cur); cur = line; }
+    else cur += (cur ? ' ' : '') + line;
+  }
+  if (cur) blocks.push(cur);
+  return blocks.flatMap(b => b.split(/(?<=[.;:])\s+(?=[A-ZÇĞİÖŞÜ])/)).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+function parseDates(s) {
+  const out = [];
+  const re = new RegExp('(\\d{1,2})[./](\\d{1,2})[./](\\d{4})|(\\d{1,2})\\s+(' + MONTHS.join('|') + ')\\s+(\\d{4})', 'g');
+  for (const m of s.matchAll(re)) {
+    out.push(m[1] ? new Date(+m[3], m[2] - 1, +m[1]) : new Date(+m[6], MONTHS.indexOf(m[5]), +m[4]));
+  }
+  return out;
+}
+
+const DATE = `(?:\\d{1,2}[./]\\d{1,2}[./]\\d{4}|\\d{1,2}\\s+(?:${MONTHS.join('|')})\\s+\\d{4})`;
+// "06.06.1978 tarihli ve 7/15754 sayılı Karar" gibi mevzuat tarihleri ne doğum sınırıdır ne de son başvuru
+const LAW_DATE = new RegExp(`${DATE}\\s+(tarih(li)?|gün(lü)?)(\\s+ve)?\\s+([\\d/.-]+\\s+(\\(?mükerrer\\)?\\s+)?sayılı|resm[iî] gazete)`, 'g');
+
+function ageAt(birth, date) {
+  let a = date.getFullYear() - birth.getFullYear();
+  if (date < new Date(date.getFullYear(), birth.getMonth(), birth.getDate())) a--;
+  return a;
+}
+
+function checkScores(items, p, add) {
+  const found = [];
+  // "grup 3" puan türü değildir: p harfi kelime başında veya "kpss"ye bitişik olmalı
+  // Taban sayısı "167 cm" ya da "90 gün" gibi bir ölçü olamaz
+  const re = /(?:(?<![a-zçğıöşü])|(?<=kpss))p\s?(\d{1,3})(?!\d)([^.;]{0,160}?)(?:(?:en az|asgari|minimum)\s*\(?\s*(\d{2}(?:[.,]\d+)?)(?!\d|\s*(?:\([^)]*\)\s*)?(?:cm|santim|metre|kg|kilo|gün|saat|kişi|aday|yaş|yıl|katı))|(?<!\d)(\d{2}(?:[.,]\d+)?)\)?\s*(?:\([^)]*\)\s*)?(?:puan\s*)?(?:ve|veya)\s*(?:üzeri|daha yüksek|daha fazla))/g;
+  // Tabloda taban, puan türünün hemen yanında yazar: "Erkek P93 70"
+  const table = /(?<![a-zçğıöşü])(?:kpss)?p\s?(\d{1,3})\s+([5-9]\d)(?![\d.,/]|\s*(?:cm|kg|gün|saat|kişi|adet|aday|yaş|yıl))/g;
+  for (const { o, l: raw } of items) {
+    // "KPSSP(94)" ve "KPSSP03" yazımları
+    const l = raw.replace(/p\s?\((\d{1,3})\)/g, 'p$1').replace(/(?<=(?:^|[^a-zçğıöşü]|kpss)p\s?)0+(?=[1-9])/g, '');
+    for (const m of l.matchAll(table)) found.push({ type: m[1], min: num(m[2]), o });
+    for (const m of l.matchAll(re)) {
+      // "P8, P9 veya P16 ... en az 70": listedeki her tür aynı tabanı alır
+      for (const t of m[0].matchAll(/(?:(?<![a-zçğıöşü])|(?<=kpss))p\s?(\d{1,3})(?!\d)/g)) found.push({ type: t[1], min: num(m[3] || m[4]), o });
+    }
+  }
+  if (!found.length) {
+    // "KPSS puanı en az 60": tür yazmıyorsa öğreniminizin puan türü geçerlidir
+    const type = { 2: '94', 3: '93', 4: '3' }[p.edu];
+    for (const { o, l } of items) {
+      const m = !/p\s?\(?\d|tablo/.test(l) && l.match(/kpss[^.;]{0,80}?(?:en az|asgari)\s*\(?(\d{2})(?!\d)\)?\s*(?:\([^)]*\)\s*)?(?:ve üzeri )?puan/);
+      if (m && type) found.push({ type, min: num(m[1]), o });
+    }
+  }
+  if (!found.length) {
+    const any = items.find(i => /kpss/.test(i.l) && /(?:(?<![a-zçğıöşü])|(?<=kpss))p\s?\d{1,3}(?!\d)/.test(i.l));
+    add('check', any ? 'KPSS puan türü geçiyor ama taban puan okunamadı' : 'KPSS puan şartı bulunamadı', any?.o);
+    return;
+  }
+  const results = found.map(f => {
+    const mine = p.scores[f.type];
+    if (mine === undefined) return { s: 'no', t: `P${f.type} en az ${f.min} isteniyor, P${f.type} puanınız girilmemiş`, o: f.o };
+    return mine >= f.min
+      ? { s: 'ok', t: `P${f.type}: ${mine} (taban ${f.min})`, o: f.o }
+      : { s: 'no', t: `P${f.type}: ${mine}, taban ${f.min}`, o: f.o };
+  });
+  const passed = results.filter(r => r.s === 'ok');
+  // Aynı cümledeki türlerden biri yetiyorsa diğerleri sayılmaz
+  const satisfied = new Set(passed.map(r => r.o));
+  for (let i = results.length - 1; i >= 0; i--) {
+    if (results[i].s !== 'ok' && satisfied.has(results[i].o)) results.splice(i, 1);
+  }
+  if (!Object.keys(p.scores).length) add('check', 'Hiç puan girmediniz', found[0].o);
+  else if (!passed.length) {
+    if (found.every(f => p.scores[f.type] === undefined)) {
+      add('no', 'İstenen puan türü sizde yok: ' + [...new Set(found.map(f => `P${f.type} (en az ${f.min})`))].join(', '), found[0].o);
+    } else results.forEach(r => add('no', r.t, r.o));
+  }
+  else if (passed.length === results.length) passed.forEach(r => add('ok', r.t, r.o));
+  else results.forEach(r => add(r.s === 'ok' ? 'ok' : 'check', r.s === 'ok' ? r.t : r.t + ' (ilanda birden fazla puan şartı var, kadroya bakın)', r.o));
+}
+
+// Cümledeki 2020 öncesi tarihler doğum sınırı, sonrakiler yaş hesabının referans tarihidir
+function birthRule(text) {
+  const l = text.replace(LAW_DATE, ' ');
+  const dates = parseDates(l).filter(d => d.getFullYear() < 2020);
+  if (dates.length >= 2 && /aras/.test(l)) return { from: new Date(Math.min(...dates)), to: new Date(Math.max(...dates)) };
+  // "27 Kasım 2008 ve daha önce doğanlar ... 01 Ocak 1991 ve daha sonra doğanlar"
+  const side = word => parseDates((l.match(new RegExp(`(${DATE})[^.;)\\d]{0,25}${word}`)) || [])[1] || '').find(d => d.getFullYear() < 2020);
+  if (dates.length === 2 && side('sonra') && side('önce')) return { from: side('sonra'), to: side('önce') };
+  if (dates.length === 1 && /sonra/.test(l)) return { from: dates[0] };
+  if (dates.length === 1 && /önce/.test(l)) return { to: dates[0] };
+  return null;
+}
+
+function checkAge(items, p, add) {
+  const limits = [];
+  // Tabloda "Yaş Sınırı" sütunu varsa "18-35" yaş aralığıdır
+  const column = items.some(i => /yaş\s*(sınır|aralı|şart)/.test(i.l));
+  for (const { o, l } of items) {
+    // "Kanundan doğan haklar" doğum tarihi şartı değildir
+    const aboutBirth = /doğmuş|doğumlu|doğanlar|doğum tarih|(?:tarih|sonra|önce|arasında)[a-zçğıöşü]* doğan/.test(l);
+    const born = aboutBirth ? birthRule(l) : null;
+    if (born) limits.push({ kind: 'born', ...born, o });
+    else if (aboutBirth && /(?<!\d)(19\d\d|20[01]\d)(?!\d)/.test(l.replace(LAW_DATE, ' '))) {
+      add('check', 'Doğum tarihi şartı var ama okunamadı, kendiniz bakın', o);
+    }
+    const ref = parseDates(l).find(d => d.getFullYear() >= 2020);
+    const max = l.match(/(\d{2})\)?\s*(?:\([^)]*\)\s*)?(yaşını (?:doldurmamış|bitirmemiş|tamamlamamış)|yaşından gün almamış|yaşından büyük olmamak)/);
+    // Aynı cümledeki doğum sınırı yaş sınırını zaten ifade eder
+    if (max && !born?.from) {
+      const n = +max[1];
+      // "36 yaşından gün almamış" = 35 yaşını doldurmamış
+      const limit = max[2].includes('gün almamış') ? n - 1 : max[2].includes('büyük') ? n + 1 : n;
+      limits.push({ kind: 'max', limit, date: ref, o });
+    }
+    const min = l.match(/(\d{2})\)?\s*(?:\([^)]*\)\s*)?yaşını (?:doldurmuş|bitirmiş|tamamlamış)/);
+    // "65 yaşını doldurmuş olanlar atanamaz" alt değil üst sınırdır
+    if (min && !born?.to) limits.push({ kind: +min[1] >= 50 ? 'max' : 'min', limit: +min[1], date: ref, o });
+    const spans = column || /yaş(?!am)/.test(l) ? [...l.matchAll(/(?<![\d.,/:–-])(1[5-9]|2[0-5])\s*[-–]\s*([2-6]\d)(?![\d.,/:–-]|\s*(?:saat|gün|km|kg|cm|ay|kişi|adet))/g)] : [];
+    for (const m of spans) limits.push({ kind: 'span', from: +m[1], to: +m[2], o });
+    const over = l.match(/(\d{2})\)?\s*(?:\([^)]*\)\s*)?yaş(?:ını|ı) (?:aşmamış|geçmemiş)/);
+    if (over) limits.push({ kind: 'span', from: 0, to: +over[1], date: ref, o });
+    // Tanınmayan yaş ifadesi sessizce geçilirse ilan yanlışlıkla "Uygun" görünür
+    if (!born && !max && !min && !over && !spans.length && /\d{2}\)?\s*(?:\([^)]*\)\s*)?yaş(?!am)|yaş[ıi]?\s+\d{2}/.test(l)) {
+      add('check', 'Yaş şartı var ama okunamadı, kendiniz bakın', o);
+    }
+  }
+  if (!limits.length) return;
+  if (!p.birth) return add('check', 'Yaş şartı var, doğum tarihinizi girmediniz', limits[0].o);
+  const results = limits.map(x => {
+    if (x.kind === 'born') {
+      const good = (!x.from || p.birth >= x.from) && (!x.to || p.birth <= x.to);
+      const range = x.from && x.to ? `${fmtDate(x.from)} - ${fmtDate(x.to)} arası` : x.from ? `${fmtDate(x.from)} ve sonrası` : `${fmtDate(x.to)} ve öncesi`;
+      return { good, upper: !!x.from, key: range, t: `${range} doğumlu olma şartı`, o: x.o };
+    }
+    const age = ageAt(p.birth, x.date || new Date());
+    if (x.kind === 'span') {
+      const t = x.from ? `${x.from}-${x.to} yaş aralığı, yaşınız ${age}` : `En fazla ${x.to} yaş, yaşınız ${age}`;
+      return { good: age >= x.from && age <= x.to, unsure: age === x.to || age === x.to + 1 || age === x.from - 1, upper: true, key: t, t, o: x.o };
+    }
+    const good = x.kind === 'max' ? age < x.limit : age >= x.limit;
+    // İlandaki gün okunamasa da yaş sınıra bir yıldan uzaksa sonuç değişmez
+    const near = !x.date && (x.kind === 'max' ? age - 1 < x.limit !== age + 1 < x.limit : age - 1 >= x.limit !== age + 1 >= x.limit);
+    const when = x.date ? fmtDate(x.date) : near ? 'bugün (ilanda tarih okunamadı)' : 'bugün';
+    return { good, unsure: near, upper: x.kind === 'max', key: 'yaş ' + x.limit, t: `${x.limit} yaş ${x.kind === 'max' ? 'üst' : 'alt'} sınırı, ${when} itibarıyla yaşınız ${age}`, o: x.o };
+  });
+  // Kadrolara göre farklı üst sınırlar varsa ve biri uyuyorsa diğerleri tek başına eleme sayılmaz
+  const upper = results.filter(r => r.upper);
+  const mixed = new Set(upper.map(r => r.key)).size > 1 && upper.some(r => r.good);
+  for (const r of results) add(r.good ? (r.unsure ? 'check' : 'ok') : (r.unsure || (mixed && r.upper) ? 'check' : 'no'), r.t, r.o);
+}
+
+function checkEducation(items, p, add) {
+  const reqs = [];
+  // İŞKUR kalıbı: "En Az Öğrenim Seviyesi: Ortaöğretim ... En Fazla Öğrenim Seviyesi: Ortaöğretim"
+  const levelOf = w => /ön/.test(w) ? 3 : /lisans/.test(w) ? 4 : /orta|lise/.test(w) ? 2 : 1;
+  const LEVEL = '(okur|ilkokul|ilköğretim|ortaöğretim|lise|ön ?lisans|lisans)';
+  for (const m of items.map(i => i.l).join(' ').matchAll(new RegExp(`en az öğrenim seviyesi\\s*:\\s*${LEVEL}(?:.{0,60}?en fazla öğrenim seviyesi\\s*:\\s*${LEVEL}?)?`, 'g'))) {
+    const low = levelOf(m[1]), high = m[2] ? levelOf(m[2]) : 4;
+    reqs.push({ levels: [1, 2, 3, 4].filter(n => n >= low && n <= high), o: m[0], l: m[0] });
+  }
+  // "En az lise ve dengi okul mezunu olmak." alan istemez
+  const PLAIN = /^\W*(?:\d{1,2}\W+)?(?:en az )?(?:ilkokul|ilköğretim|ortaöğretim|lise)\s*(?:\([^)]*\))?\s*(?:(?:ve|veya) dengi)?\s*(?:okul(?:u|ları|larından)?)?\s*mezunu? olmak\W*$/;
+  const level = /ilkokul|ilköğretim|ortaöğretim|lise|dengi okul|lisans|yüksek ?okul|iki yıllık|fakülte|dört yıllık/;
+  for (const [i, item] of items.entries()) {
+    if (!/mezun/.test(item.l)) continue;
+    // "Lisans düzeyinde eğitim veren fakültelerin; İşletme ... mezun olmak": düzey önceki parçada kalır
+    const before = items[i - 1];
+    const joined = !level.test(item.l) && before && /[;:]$/.test(before.l) && level.test(before.l);
+    const o = joined ? before.o + ' ' + item.o : item.o, l = joined ? before.l + ' ' + item.l : item.l;
+    const rest = l.replace(/lisans ?üstü/g, '').replace(/ön[ -]?lisans/g, 'ÖL');
+    const levels = new Set();
+    if (/ilkokul|ilköğretim/.test(l)) levels.add(1);
+    if (/ortaöğretim|lise|dengi okul/.test(l)) levels.add(2);
+    if (/ÖL|meslek yüksek ?okul|iki yıllık/.test(rest)) levels.add(3);
+    if (/lisans|fakülte|dört yıllık/.test(rest)) levels.add(4);
+    // "Lise mezunları başvuramaz" gibi cümle şart değil yasaktır
+    if (/başvuramaz|başvuramayacak/.test(l)) {
+      if (levels.has(p.edu)) add('check', `${LEVELS[p.edu]} mezunları için "başvuramaz" geçen bir cümle var, bakın`, o);
+      continue;
+    }
+    if (levels.size) reqs.push({ levels: [...levels], o, l, any: /herhangi bir (alan|bölüm|program|fakülte)/.test(l) || PLAIN.test(l) || (levels.has(1) && /en az/.test(l)), atLeast: /en az/.test(l) });
+  }
+  if (!reqs.length) {
+    const phd = items.find(i => /doktora çalışmasını|doktora yapmış|doktora derecesi/.test(i.l));
+    if (phd && p.edu && items.some(i => /öğretim üye(?:si|leri).*alı(?:m|n)/.test(i.l))) return add(p.edu < 4 ? 'no' : 'check', 'Öğretim üyesi ilanı, doktora isteniyor', phd.o);
+    return add('check', 'Öğrenim şartı bulunamadı');
+  }
+  if (!p.edu) return add('check', 'Öğrenim durumunuzu girmediniz', reqs[0].o);
+
+  const fits = r => r.levels.includes(p.edu) || (r.atLeast && p.edu > Math.min(...r.levels));
+  const matched = reqs.filter(fits);
+  if (!matched.length) {
+    const lowest = Math.min(...reqs.flatMap(r => r.levels));
+    const wanted = [...new Set(reqs.flatMap(r => r.levels))].sort().map(n => LEVELS[n]).join(' / ');
+    return reqs.forEach((r, i) => i === 0 && add(p.edu < lowest ? 'no' : 'check',
+      `İstenen öğrenim: ${wanted}, sizinki: ${LEVELS[p.edu]}` + (p.edu > lowest ? ' (üst öğrenimle başvurulabiliyor mu, kontrol edin)' : ''), r.o));
+  }
+  const open = matched.find(r => r.any || (p.dept && r.l.includes(p.dept)));
+  if (open) add('ok', `Öğrenim uygun: ${LEVELS[p.edu]}` + (open.any ? ' (alan şartı yok)' : ' (bölümünüz geçiyor)'), open.o);
+  else if (p.edu <= 1) add('ok', `Öğrenim uygun: ${LEVELS[p.edu]}`, matched[0].o);
+  else matched.forEach(r => add('check', 'Öğrenim düzeyi uygun, bölüm şartını kontrol edin', r.o));
+}
+
+function checkLicense(items, p, report) {
+  const found = [];
+  const add = (...note) => found.push(note);
+  const mine = p.licenses.join(', ').toUpperCase() || 'yok';
+  for (const { o, l } of items) {
+    // "kimlik" geçen cümleler sınava getirilecek belgeleri sayar, şart değildir
+    if (!/sürücü belgesi|ehliyet/.test(l) || /kimlik|ehliyet vb/.test(l) || !/sahip|olmak|bulunmak|gerek|zorunlu|şart/.test(l)) continue;
+    const group = l.match(/(?<![a-zçğıöşü])((?:\(?(?:a[12]?|b1?|be|c1?e?|d1?e?|e|f|g)\)?(?![a-zçğıöşü0-9])\s*(?:,|\/|-|veya|ya da|ve|ile)?\s*)+)(?:sınıfı|sınıf|tipi)/);
+    if (!group) {
+      add(p.licenses.length ? 'check' : 'no', p.licenses.length ? `Ehliyet şartı var, sınıfı okunamadı (sizde: ${mine})` : 'Ehliyet şartı var, ehliyetiniz yok', o);
+      continue;
+    }
+    const wanted = group[1].split(/[^a-z0-9]+/).filter(w => w && !['veya', 'ya', 'da', 've', 'ile'].includes(w));
+    const have = wanted.filter(w => p.licenses.includes(w));
+    const label = wanted.join(', ').toUpperCase();
+    if (!have.length) add('no', `Ehliyet: ${label} isteniyor, sizde ${mine}`, o);
+    else if (have.length < wanted.length) add('check', `Ehliyet: ${label} geçiyor, sizde ${mine}. Hepsi mi gerekiyor bakın`, o);
+    else if (/\d+\s*(?:\([^)]*\)\s*)?yıl/.test(l)) add('check', `Ehliyet sınıfı uygun (${label}) ama süre şartı olabilir`, o);
+    else add('ok', `Ehliyet uygun: ${label}`, o);
+  }
+  // Bir kadro B, diğeri D isterse D şartı tek başına elemez
+  const usable = found.some(([s, t]) => s !== 'no' && /uygun/.test(t));
+  for (const [s, t, o] of found) report(s === 'no' && usable ? 'check' : s, s === 'no' && usable ? t + ' (başka kadroda sizinki yetiyor, kadroya bakın)' : t, o);
+}
+
+function checkMilitary(items, p, add) {
+  if (p.gender === 'k') return;
+  for (const { o, l } of items) {
+    if (!/askerli/.test(l) || !/olmak|olmamak|bulunmamak|bulunmak|olması|olanlar|başvuramaz|gerek|şart/.test(l)) continue;
+    const served = /askerli[^.;]{0,60}?(yapmış|tamamlamış|bitirmiş|terhis|muaf)/.test(l);
+    if (/askerli[^.;]{0,40}?şartı aranma(z|maktadır|yacak)/.test(l)) {
+      add('ok', 'Askerlik yapmış olma şartı aranmıyor', o);
+    } else if (!p.military) {
+      add('check', 'Askerlik şartı var, askerlik durumunuzu girmediniz', o);
+    } else if (p.military === 'yapildi') {
+      add('ok', 'Askerlik: yaptınız', o);
+    } else if (p.military === 'muaf') {
+      const fine = /muaf|askerlikle (ilgisi|ilişiği)/.test(l);
+      add(fine ? 'ok' : 'check', fine ? 'Askerlik: muaf olanlar kabul ediliyor' : 'Askerlik şartı var, muaf olanlar kabul ediliyor mu bakın', o);
+    } else if (/ertele|tecil/.test(l) && p.military === 'tecil') {
+      // Arada "veya" ya da "olmak" varsa olumsuzluk tecile değil başka bir şarta aittir
+      const banned = /(tecilli|tecil|ertelenmiş|ertelettirmiş)(?:(?!veya|ya da|yahut|olmak)[^.;,]){0,40}?(olmamak|olmaması|başvuramaz|kabul edilme)/.test(l);
+      add(banned ? 'no' : 'ok', banned ? 'Askerlik: tecilli olanlar kabul edilmiyor' : 'Askerlik: ertelenmiş (tecilli) kabul ediliyor', o);
+    } else if (served && !/ertele|tecil/.test(l)) {
+      add('no', 'Askerlik yapılmış veya muaf olma şartı var' + (p.military === 'tecil' ? ', siz tecillisiniz' : ''), o);
+    } else {
+      add('check', 'Askerlik şartı var, durumunuza uyuyor mu bakın', o);
+    }
+  }
+}
+
+// "Örgün eğitim öğrencisi olarak kaydı bulunmamak" gibi şartlar
+function checkStudent(items, p, add) {
+  for (const { o, l } of items) {
+    // ÖSYM'nin adı ve okuldan çıkarılma cezası öğrencilik şartı değildir
+    const s = l.replace(/öğrenci seçme/g, '');
+    if (/çıkar|ceza|disiplin|uzaklaştır/.test(s)) continue;
+    if (!/(öğrenci|örgün)(?:(?!olmak)[^.;]){0,80}?(olmamak|olmama(sı| şart)|bulunmama(k|sı)|olmayan|bulunmayan|etmemek|etmemesi|etmiyor ol|başvuramaz|başvuru yapamaz|kabul edilme)/.test(s)) continue;
+    if (p.edu > 2 && /yükseköğretim.*mezun olan.*(başvuramaz|başvuru yapamaz)/.test(s)) add('check', 'Üniversite mezunları başvuramayabilir, ilandaki cümleye bakın', o);
+    const open = /açık ?öğretim|uzaktan/.test(s);
+    if (!p.student) add('check', 'Öğrenci olmama şartı var, öğrencilik durumunuzu girmediniz', o);
+    else if (p.student === 'yok') add('ok', 'Öğrenci olmama şartı: öğrenci değilsiniz', o);
+    else if (p.student === 'orgun') add('no', 'Öğrenci olmama şartı var, siz örgün öğrencisiniz', o);
+    else if (open && /dahil|dâhil/.test(s)) add('no', 'Öğrenci olmama şartı açıköğretimi de kapsıyor', o);
+    else if (/örgün/.test(s) || (open && /hariç|dışında/.test(s))) add('ok', 'Öğrenci olmama şartı yalnızca örgün için, açıköğretim engel değil', o);
+    else add('check', 'Öğrenci olmama şartı var, açıköğretimi kapsıyor mu bakın', o);
+  }
+}
+
+function checkResidence(items, p, add, worker) {
+  const full = items.map(i => i.l).join(' ');
+  if (worker) checkRegion(full, items, p, add);
+  for (const { o, l } of items) {
+    if (!/ikamet/.test(l)) continue;
+    if (/şartı? (aranmaz|aranmayacak|yoktur)/.test(l)) continue;
+    // Güvenlik soruşturması ve sevk işlemlerindeki adres bilgisi başvuru şartı değildir
+    if (/güvenlik soruşturması|ikamet ett(iği|ikleri) (güncel )?(adres|yer)/.test(l)) continue;
+    // Yalnızca açık şart ifadesi elemeye yeter; adres veya belge anan cümle uyarı olur
+    if (!/ikamet (ediyor|etmek(?!te)|etmekte ol(mak|an)|etmiş|etme şart|etmesi|eden|şart|zorunlu)|ikametg[aâ]h(ı|ı?nın)? [^.;]{0,60}(ilinde|il sınırları|ilçesinde|ilçe sınırları)[^.;]{0,20}olmak/.test(l)) {
+      if (/ikamet[^.]{0,60}(olmak|olması|olanlar|bulunmak|bulunan|şart|gerek|belge)/.test(l)) {
+        add('check', 'İkametle ilgili bir cümle var, şart olup olmadığına bakın', o);
+      }
+      continue;
+    }
+    if (!p.city) { add('check', 'İkamet şartı var, ilinizi girmediniz', o); continue; }
+    const named = PROVINCES.filter(c => hasWord(l, c));
+    const at = l.match(/([a-zçğıöşü]+) ilçe(?:si|sinde|miz)/);
+    const town = at && key(at[1]);
+    const isTown = d => key(d) === town || (town.length > 4 && key(d).endsWith(town));
+    if (town && (town !== 'merkez' || (named.includes(p.city) && DISTRICTS[p.city].includes('Merkez'))) && (!named.length || named.includes(p.city)) && Object.values(DISTRICTS).flat().some(isTown)) {
+      const t = 'İkamet şartı başka ilçe için: ' + capital(at[1]);
+      if (p.district && hasTown(l.slice(Math.max(0, at.index - 80), at.index + at[0].length), p.district)) add('ok', 'İkamet şartı ilçeniz için uygun', o);
+      else if (p.district) add('no', `${t}, sizinki ${p.townName}`, o);
+      else if (DISTRICTS[p.city].some(isTown)) add('check', `İkamet şartı ${capital(at[1])} ilçesi için, ilçenizi girmediniz`, o);
+      else add('no', t, o);
+      continue;
+    }
+    if (named.length) {
+      add(named.includes(p.city) ? 'ok' : 'no', named.includes(p.city) ? 'İkamet şartı iliniz için uygun' : 'İkamet şartı başka il için: ' + named.map(c => c.toLocaleUpperCase('tr')).join(', '), o);
+    } else if (hasWord(full, p.city)) {
+      add('check', 'İkamet şartı var. İlanda iliniz geçiyor, şartın o yeri kapsadığını kontrol edin', o);
+    } else if (PROVINCES.some(c => hasWord(full, c))) {
+      add('no', 'İkamet şartı var ve ilanda iliniz hiç geçmiyor', o);
+    } else {
+      add('check', 'İkamet şartı var, hangi il olduğu okunamadı', o);
+    }
+  }
+}
+
+// İşçi talepleri il, ilçe veya Türkiye geneli düzeyinde açılır; adres kaydı o yerde olmalıdır
+function checkRegion(full, items, p, add) {
+  const find = re => items.find(i => re.test(i.l))?.o;
+  const everywhere = /(türkiye|ülke) (geneli|çapında)|ulusal düzey/, local = /(?<![a-zçğıöşü])il(?:\s*\/\s*ilçe|çesi|çe|i)? (?:düzeyi|geneli)/;
+  if (everywhere.test(full)) return add(local.test(full) ? 'check' : 'ok', local.test(full) ? 'Bazı kadrolar Türkiye geneline açık, bazıları il düzeyinde, kadroya bakın' : 'Başvuru Türkiye geneline açık', find(everywhere));
+  // Açık ikamet cümlesi varsa o değerlendirilir
+  if (items.some(i => /ikamet (ediyor|etmek|eden|etme şart|şart)/.test(i.l) && !/güvenlik soruşturması/.test(i.l))) return;
+  if (!local.test(full)) return add('check', 'Başvurunun hangi il veya ilçeye açık olduğu ilandan okunamadı, İŞKUR sayfasından bakın');
+  const o = find(local);
+  if (!p.city) add('check', 'Başvuru il veya ilçe düzeyinde, ilinizi girmediniz', o);
+  else if (p.district && namesTown(full, p.district, p.city)) add('ok', 'Başvuru il veya ilçe düzeyinde, ilçeniz ilanda geçiyor', o);
+  else if (hasWord(full, p.city)) add('check', 'Başvuru il veya ilçe düzeyinde. İliniz ilanda geçiyor, kadronun oraya açık olduğuna bakın', o);
+  else if (PROVINCES.some(c => hasWord(full, c))) add('no', 'Başvuru il veya ilçe düzeyinde ve ilanda iliniz geçmiyor', o);
+  else add('check', 'Başvuru il veya ilçe düzeyinde, hangi il olduğu okunamadı', o);
+}
+
+function checkDocs(items, p, add) {
+  for (const [key, { name, re }] of Object.entries(DOCS)) {
+    const item = items.find(i => re.test(i.l) && /sahip|olmak|bulun|gerek|şart|zorunlu/.test(i.l));
+    if (!item) continue;
+    if (p.docs.includes(key)) add('ok', `Belge var: ${name}`, item.o);
+    else add(p.worker ? 'no' : 'check', `${name} belgesi isteniyor` + (p.worker ? ', sizde işaretli değil' : ', kendiniz bakın'), item.o);
+  }
+}
+
+function checkExperience(items, p, add) {
+  for (const { o, l } of items) {
+    if (!/(tecrübe|deneyim)[a-zçğıöşü]* (sahip|sahibi|olmak)/.test(l)) continue;
+    const found = [...l.matchAll(/en az\s*(\d{1,2})\s*(?:\([^)]*\)\s*)?(ay|yıl)[^.;]{0,90}?(?:tecrübe|deneyim)/g)];
+    if (!p.worker || p.months === null || /tercih/.test(l) || !found.length) {
+      add('check', 'Deneyim şartı var, kendiniz bakın', o);
+      continue;
+    }
+    for (const m of found) {
+      const need = m[1] * (m[2] === 'yıl' ? 12 : 1), wanted = `en az ${m[1]} ${m[2]}`;
+      // İşin adı sürenin hemen önünde veya arkasında yazar
+      const about = l.slice(Math.max(0, m.index - 100), m.index).split(/[.;]/).pop() + m[0];
+      const job = JOBS[p.job];
+      if (p.months < need) add('no', `Deneyim isteniyor (${wanted}), sizinki yetmiyor`, o);
+      else if (job?.re?.test(about)) add('ok', `Deneyim uygun (${wanted}): ${job.name}`, o);
+      else add('check', `Deneyim isteniyor (${wanted}), süreniz yetiyor. İş alanı aynı mı bakın`, o);
+    }
+  }
+}
+
+// "saat 17.00", "saat 10:00-16:00", "08:30 - 17:00 saatleri": kapanış saati
+function closingTime(l) {
+  const m = [...l.matchAll(/saat[^0-9]{0,6}(?:\d{1,2}[:.]\d{2}\s*[-–/]\s*)*(\d{1,2})[:.](\d{2})(?!\d|\.\d)|(\d{1,2})[:.](\d{2})\s*saatleri/g)].pop();
+  return m ? [Number(m[1] ?? m[3]), Number(m[2] ?? m[4])] : null;
+}
+
+function checkOther(items, p, add) {
+  let year = false, published = null;
+  const deadlines = [], gender = [];
+  for (const [i, { o, l }] of items.entries()) {
+    // Yıl doğrudan KPSS'ye bağlı olmalı: "2027 yılında yapılacak sözlü sınav ... KPSS" yıl şartı değildir
+    const y = l.match(/((?:20\d\d\s*(?:,|-|–|\/|ve|veya|ya da|ile)?\s*)+)yıl(?:ı|ında|larında|ına|larına|larından)?(?:(?:\s*birine)?\s*ait|[^.;]{0,50}?yapıl(?:an|mış))?(?:\s*(?:ortaöğretim|ön ?lisans|lisans)(?: düzeyi(?:ndeki)?)?)?\s*\(?\s*(?:kpss|kamu personel)/);
+    if (y && p.year && !year) {
+      year = true;
+      const years = y[1].match(/20\d\d/g).map(Number);
+      add(years.includes(p.year) ? 'ok' : 'no', years.includes(p.year) ? `${p.year} KPSS geçerli` : `${years.join(' / ')} KPSS isteniyor, sizinki ${p.year}`, o);
+    }
+    // "... tarihine kadar mezun olan" gibi koşul cümlesi son başvuru tarihi değildir
+    const until = /kadar(?!\s+(?:\S+\s+){0,2}(?:mezun ol|tamamla|doldur|alınmış|sahip ol|geçerli ol))/.test(l);
+    const apply = /başvuru|müracaat/;
+    const closing = /sona er|arası|son başvuru|son tarih|son gün|bitiş|başvuru tarih(i|leri)\s*:/.test(l);
+    const dated = l.replace(LAW_DATE, ' ');
+    // Takvim tablosunda sınav ve sonuç tarihleri de yan yana yazar; "Son başvuru tarihi"nin yanındaki geçerlidir
+    const exact = dated.match(new RegExp(`son (?:başvuru|müracaat) (?:tarihi|günü)(?: olan)?\\s*[:\\-–]?\\s*(${DATE})`));
+    const range = dated.match(new RegExp(`(?:başvuru|müracaat)[^.;]{0,60}?\\[?(${DATE})\\]?\\s*(?:[-–—]|ile|ve)\\s*\\[?(${DATE})`));
+    // Cümlede "başvuru" geçmese de hemen üstündeki "BAŞVURU YERİ, TARİHİ" başlığı yeter
+    const headed = /arası/.test(l) && items.slice(Math.max(0, i - 2), i).some(x => /(başvuru|müracaat) (yeri|tarihi|süresi)/.test(x.l));
+    const after = l.match(/yayım(?:ı|lan)[^.;]{0,40}?itibaren\s+(\d{1,2})\s*(?:\([^)]*\)\s*)?(?:iş )?gün/);
+    if (after && /başvur/.test((items[i - 1]?.l || '') + ' ' + l)) published ??= { days: after[1], o };
+    if (exact || range || ((apply.test(l) || headed) && !/itiraz|doğum|doğmuş|doğan|yaş(?!am)/.test(l) && (closing || until))) {
+      const opening = exact && dated.match(new RegExp(`başvuru (?:başlangıç|başlama) tarihi\\s*[:\\-–]?\\s*(${DATE})`));
+      const d = parseDates(exact ? `${opening ? opening[1] : ''} ${exact[1]}` : range ? `${range[1]} ${range[2]}` : dated)
+        .filter(x => x.getFullYear() >= new Date().getFullYear() - 1);
+      // Aralık olarak yazılmışsa ("... ile ... tarihleri arasında") ilk tarih başlangıçtır
+      const start = d.length > 1 && (exact || range || /arası|başla|itibaren/.test(l)) && d[d.length - 2] < d[d.length - 1] ? d[d.length - 2] : null;
+      if (d.length) deadlines.push({ date: d[d.length - 1], start, time: closingTime(l), o });
+    }
+    // Cinsiyet şartı (askerlik cümleleri ayrıca değerlendirilir)
+    if (!/askerli|tecil|ertele/.test(l)) {
+      const ban = l.match(/(?<![a-zçğıöşü])(erkek|kadın|bayan)(?: aday)?(?:lar(?:ı|ın)?)?[^.;,]{0,20}?başvuramaz/);
+      // "Erkek veya kadın olmak" ve "Erkek/ Kadın" kısıtlama değildir
+      const both = /(?<![a-zçğıöşü])(erkek|bay(?![a-zçğıöşü]))/.test(l) && /(?<![a-zçğıöşü])(kadın|bayan)/.test(l);
+      const male = /(erkek|bay) (aday|olmak)/.test(l), female = /(kadın|bayan) (aday|olmak)/.test(l);
+      if (ban) {
+        const who = ban[1] === 'erkek' ? 'e' : 'k';
+        if (p.gender === who) add('no', `${who === 'e' ? 'Erkek' : 'Kadın'} adaylar başvuramaz`, o);
+      } else if (!both && male !== female && /olmak|alınacak|başvurabil/.test(l)) {
+        const need = male ? 'e' : 'k';
+        if (!p.gender) add('check', `Cinsiyet şartı var (${male ? 'erkek' : 'kadın'}), cinsiyetinizi girmediniz`, o);
+        else if (p.gender !== need) gender.push({ s: /(kadın|bayan) (aday )?olmak|vatandaşı ve erkek olmak/.test(l) ? 'no' : 'check', t: `Cinsiyet şartı olabilir (${male ? 'erkek' : 'kadın'})`, o });
+        else gender.push({ s: 'ok' });
+      }
+    }
+    // Ek şartlar
+    const extra = [
+      [/sertifika.*(sahip|olmak)/, 'Sertifika şartı'],
+      // Aynı cümlede "boy" kelimesi ("boyunca" değil) ve uzunluk ölçüsü, ya da "kilo"
+      [/kilo(?!met)|^(?=.*(?<![a-zçğıöşü])boy(u|un|unda|lu|ları)?(?![a-zçğıöşü]))(?=.*\d\s*(cm|santim|metre))/, 'Boy / kilo şartı'],
+      [/(ydt|yds|yabancı dil).*(puan|düzey|seviye)/, 'Yabancı dil şartı']
+    ];
+    for (const [re, name] of extra) {
+      if (re.test(l)) add('check', name + ' var, kendiniz bakın', o);
+    }
+  }
+  // Erkek ve kadın kadroları ayrı ayrı yazılmışsa karşı cinsin kadrosu elemez
+  const mine = gender.some(g => g.s === 'ok');
+  for (const g of gender) if (g.s !== 'ok') add(mine ? 'check' : g.s, mine ? 'Erkek ve kadın kadroları ayrı, kendi kadronuzun şartlarına bakın' : g.t, g.o);
+  const deadline = deadlines[0];
+  if (deadline) {
+    // Saat başka bir cümlede aynı tarihle birlikte yazılmış olabilir
+    // ya da tarihsiz: "bitiş tarihinde saat 13:00'te sona erecektir"
+    const closes = items.find(i => /başvuru/.test(i.l) && /bitiş (tarihinde|günü)[^.;]{0,20}saat/.test(i.l) && !parseDates(i.l).length);
+    const time = deadlines.find(d => d.time && +d.date === +deadline.date)?.time || (closes && closingTime(closes.l));
+    const end = new Date(deadline.date);
+    end.setHours(...(time || [23, 59]), 59);
+    const passed = end < new Date();
+    const clock = time ? ' ' + time.map(n => String(n).padStart(2, '0')).join('.') : '';
+    add(passed ? 'no' : 'ok', `Son başvuru: ${fmtDate(end)}${clock}` + (passed ? ' (süre dolmuş)' : ''), deadline.o);
+    const start = deadlines.find(d => d.start && +d.date === +deadline.date)?.start;
+    return { end, clock, start };
+  }
+  add('check', published ? `Son başvuru: ilanın yayımlandığı günden itibaren ${published.days} gün, yayım tarihine bakın` : 'Son başvuru tarihi okunamadı', published?.o);
+  return null;
+}
+
+// Kadro tablosunda "CİNSİYET" sütunu: "2 Ortaöğretim Kadın", "Erkek P3 70", "Kadın/ Erkek"
+function checkGenderColumn(text, p, add) {
+  const head = text.match(/c[iİ]ns[iİ]yet[iİ]?(?![\p{L},;.:])(?!\s*(?:erkek|kadın|bay|olmak))/iu);
+  if (!head) return;
+  const rest = text.slice(head.index, head.index + 6000);
+  const end = rest.search(/GENEL (?:VE ÖZEL )?ŞART|AÇIKLAMALAR/);
+  const table = end > 0 ? rest.slice(0, end) : rest;
+  if (/(?:kadın|bayan)\s*[\/,-]\s*(?:erkek|bay)|(?:erkek|bay)\s*[\/,-]\s*(?:kadın|bayan)|(?<!\p{L})(?:K\s*\/\s*E|E\s*\/\s*K)(?!\p{L})/iu.test(table)) return;
+  const cells = [...table.matchAll(/(?<!\p{L})(Kadın|KADIN|Bayan|BAYAN|Erkek|ERKEK)(?!\s*(?:aday|olmak|personel))(?=\s*(?:\n|[-•●]|P\s?\d|\d|$))/gu)].map(m => /^e/i.test(m[1]) ? 'e' : 'k');
+  if (!cells.length) return;
+  const names = { e: 'erkek', k: 'kadın' };
+  if (!p.gender) add('check', 'Cinsiyet şartı var, cinsiyetinizi girmediniz');
+  else if (!cells.includes(p.gender)) add('no', `Kadro yalnızca ${names[cells[0]]} adaylar için`);
+  else if (new Set(cells).size > 1) add('check', 'Erkek ve kadın kadroları ayrı, kendi kadronuzun şartlarına bakın');
+  else add('ok', `Kadro ${names[p.gender]} adaylar için`);
+}
+
+const isWorkerAd = text => /(sürekli|daimi|geçici|mevsimlik) işçi|işçi (alım|alın|talep)/.test(lower(clean(text)).replace(/\s+/g, ' '));
+
+function evaluate(name, text, p) {
+  const items = clauses(clean(text)).map(o => ({ o, l: lower(o) }));
+  const notes = [];
+  const add = (s, t, o) => { if (!notes.some(n => n.t === t)) notes.push({ s, t, o }); };
+  const worker = isWorkerAd(text);
+  if (worker && !items.some(i => /kpss/.test(i.l) && !/kpss[^.;]{0,40}(aranma|istenme)/.test(i.l))) add('ok', 'KPSS istenmiyor');
+  else checkScores(items, p, add);
+  checkAge(items, p, add);
+  checkEducation(items, p, add);
+  // Çok branşlı kılavuzda ehliyet/ikamet şartı tek bir branşa ait olabilir: eleme yerine uyarı
+  const multi = items.some(i => /alt branş|mesleki nitelik/.test(i.l));
+  // Birkaç kadrolu ilanda belge, ehliyet ve deneyim şartı kadroya göre değişir
+  const several = items.filter(i => /mezun[a-zçğıöşü]* ol/.test(i.l)).length > 1;
+  const perJob = (s, t, o) => several && s === 'no' ? add('check', t + ' (birden fazla kadro var, sizin kadronuza ait mi bakın)', o) : add(s, t, o);
+  const soft = (s, t, o) => multi && s === 'no'
+    ? add('check', t + ' (birden fazla branş var, sizin branşınıza ait mi bakın)', o)
+    : add(s, t, o);
+  checkLicense(items, p, worker ? perJob : soft);
+  checkResidence(items, p, soft, worker);
+  if (worker) checkDocs(items, p, perJob);
+  checkExperience(items, p, perJob);
+  checkStudent(items, p, soft);
+  // İlan genel şartta tecilliyi kabul ediyorsa, "askerliğini yapmış olmak" diyen başka cümle belli bir kadroya aittir
+  const military = [];
+  checkMilitary(items, p, (s, t, o) => military.push([s, t, o]));
+  const deferralOk = military.some(([s, t]) => s === 'ok' && t.includes('ertelenmiş'));
+  for (const [s, t, o] of military) {
+    if (s === 'no' && deferralOk && !t.includes('kabul edilmiyor')) {
+      add('check', 'Askerlik: ilan genelde tecilliyi kabul ediyor, bu şart belli bir kadro için olabilir, kendi kadronuza bakın', o);
+    } else {
+      add(s, t, o);
+    }
+  }
+  checkGenderColumn(clean(text), p, add);
+  const deadline = checkOther(items, p, add);
+  const status = notes.some(n => n.s === 'no') ? 'no' : notes.some(n => n.s === 'check') ? 'check' : 'ok';
+  return { name, title: titleOf(text), status, notes, deadline, worker };
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+const STORE = 'kpssIlanlar';
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
+}
+let saved = load();
+// Başka sekmedeki değişiklik bu sekmenin eski listesiyle ezilmesin
+window.addEventListener('storage', e => {
+  if (e.key === STORE || e.key === null) { saved = load(); render(); }
+});
+
+function persist() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(saved));
+    $('warning').textContent = '';
+  } catch {
+    $('warning').textContent = 'Liste bu tarayıcıda kaydedilemedi, sayfayı kapatınca kaybolur.';
+  }
+}
+
+// Normal ilanlardaki "atamaları iptal edilecektir" cümlesi iptal ilanı sayılmaz:
+// ya başlık "İptal İlanı" olmalı ya da kısa bir metin ilanın iptal edildiğini söylemeli
+function isCancellation(text) {
+  const lines = lower(clean(text)).split('\n').map(s => s.trim()).filter(Boolean);
+  if (lines.slice(0, 8).some(s => /^.{0,60}(iptal (ilanı|duyurusu)|ilan iptali)\.?$/.test(s))) return true;
+  const flat = lines.join(' ').replace(/\s+/g, ' ');
+  return flat.length < 2500 && /(ilan(ı|ımız|ları|larımız)?|sınav(ı|ımız)?) iptal edilmiştir/.test(flat);
+}
+
+// "- 1 -" veya "1 / 5" gibi harfsiz satırlar ilanın adı olamaz
+// Uzun başlık kelimenin ortasından kesilmez
+const shorten = (s, max) => s.length > max ? s.slice(0, max + 1).replace(/\s+\S*$/, '') + '...' : s;
+function titleOf(text) {
+  return shorten(text.split(/\n/).map(s => s.trim()).filter(s => /\p{L}/u.test(s)).slice(0, 3).join(' '), 160);
+}
+
+// Tarayıcı art arda çıkan kendi pencerelerini engelleyebildiği için onaylar sayfanın içinde sorulur
+function ask(text, action, danger = true) {
+  const box = $('askDialog'), yes = $('askYes');
+  $('askText').textContent = text;
+  yes.textContent = action;
+  yes.className = danger ? 'danger' : '';
+  box.showModal();
+  // Çift tıklama arka arkaya iki onayı birden geçmesin
+  yes.disabled = true;
+  setTimeout(() => { yes.disabled = false; }, 400);
+  // "close" olayı sayfa arka plandayken gecikir; yanıt doğrudan düğmeden alınır
+  return new Promise(done => {
+    yes.onclick = () => { box.close(); done(true); };
+    $('askNo').onclick = () => { box.close(); done(false); };
+    box.oncancel = () => done(false);
+  });
+}
+
+function removeButton(entry) {
+  const remove = el('button', 'Sil', 'alt');
+  remove.addEventListener('click', async () => {
+    if (!await ask('Bu ilan listeden silinsin mi?', 'İlanı sil')) return;
+    saved = saved.filter(e => e !== entry);
+    persist();
+    render();
+  });
+  return remove;
+}
+
+// Yedek: listenin tamamı (ilan metinleri ve işaretler) tek dosyada
+function backupButton() {
+  const button = el('button', 'Yedek al');
+  button.addEventListener('click', () => {
+    const now = new Date();
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(saved)], { type: 'application/json' }));
+    link.download = `ilan-yedek-${day}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  return button;
+}
+
+// Yedekteki ilanlar eklenir; listede olanlara dokunulmaz, hiçbir şey silinmez
+function restore(json) {
+  let entries;
+  try { entries = JSON.parse(json); } catch { entries = null; }
+  if (!Array.isArray(entries) || !entries.every(e => e && typeof e.text === 'string')) {
+    $('message').replaceChildren(resultBox('info', 'YÜKLENEMEDİ', 'Bu dosya bir yedek dosyası değil.'));
+    return;
+  }
+  const known = new Set(saved.map(e => fingerprint(e.text)));
+  let count = 0;
+  for (const entry of entries) {
+    const key = fingerprint(entry.text);
+    if (known.has(key)) continue;
+    known.add(key);
+    saved.push({ ...entry, name: String(entry.name || 'Yedek') });
+    count++;
+  }
+  $('message').replaceChildren(resultBox('info', 'YEDEK YÜKLENDİ', `${count} ilan eklendi, ${entries.length - count} ilan zaten listedeydi.`));
+  persist();
+  render();
+}
+
+function restoreButton() {
+  const button = el('button', 'Yedekten yükle', 'alt');
+  button.addEventListener('click', () => {
+    const input = el('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.addEventListener('change', async () => {
+      restore(await input.files[0].text());
+      $('message').scrollIntoView({ block: 'nearest' });
+    });
+    input.click();
+  });
+  return button;
+}
+
+function clearAllButton() {
+  const wipe = el('button', 'Tümünü temizle', 'alt');
+  wipe.addEventListener('click', async () => {
+    const questions = [
+      `1/3 - Emin misiniz? Listedeki ${saved.length} ilanın tamamı silinecek.`,
+      '2/3 - Emin misiniz? Başvurduklarım, İptal edilenler ve Aynı İlanlar da silinecek.',
+      '3/3 - Son kez: Emin misiniz? Bu işlem geri alınamaz.'
+    ];
+    for (const q of questions) if (!await ask(q, 'Tümünü sil')) return;
+    saved = [];
+    clearInputs();
+    $('message').textContent = '';
+    persist();
+    render();
+  });
+  return wipe;
+}
+
+// Kapalıyken başlık, kalan gün ve tek satır neden; basınca ayrıntılar açılır
+function foldCard(kind, entry, title, why, badge) {
+  const box = el('details', '', 'card ' + kind);
+  box.entry = entry;
+  const head = el('summary'), main = el('div', '', 'cardHead');
+  main.append(el('h3', title));
+  if (badge) main.append(badge);
+  if (why) main.append(el('div', why, 'cardWhy'));
+  head.append(main);
+  box.append(head);
+  return box;
+}
+
+function cancelledCard(entry) {
+  const box = foldCard('cancelled', entry, titleOf(entry.text));
+  const actions = el('div', '', 'actions');
+  actions.append(removeButton(entry));
+  box.append(el('div', entry.name, 'hint'), el('blockquote', entry.text), actions);
+  return box;
+}
+
+// Satır kırılımı farklı olsa da aynı ilan iki kez eklenmesin
+const fingerprint = text => lower(clean(text)).replace(/[^a-zçğıöşü0-9]/g, '');
+
+// Farklı siteden veya PDF'ten gelen aynı ilanı bulmak için metnin özeti
+const profiles = new Map();
+function profileOf(text) {
+  if (!profiles.has(text)) {
+    const flat = lower(clean(text));
+    const words = flat.match(/[\p{L}\p{N}]+/gu) || [];
+    profiles.set(text, {
+      parts: new Set(words.slice(4).map((_, i) => words.slice(i, i + 5).join(' '))),
+      dates: new Set(parseDates(flat).map(Number)),
+      // "üzere Belediye Zabıta" kurum adı değildir: ardından "Başkanlığı" ya da "-si" gelmeli
+      towns: new Set([...flat.matchAll(/([a-zçğıöşü]+)(?:\s+büyükşehir)?\s+belediye(?:\s+başkanl|si)/g)].map(m => m[1]))
+    });
+  }
+  return profiles.get(text);
+}
+
+// Kuşkulu durumda "farklı" denir: uygun bir ilanın gizlenmesi, çift görünmesinden kötüdür
+function isSameAd(a, b) {
+  const [small, big] = [profileOf(a), profileOf(b)].sort((x, y) => x.parts.size - y.parts.size);
+  if (small.parts.size < 30 || small.parts.size / big.parts.size < 0.6) return false;
+  const within = (x, y) => [...x].every(v => y.has(v));
+  // Aynı şablonlu iki kurumun ilanı tarih veya belediye adıyla ayrılır
+  if (!within(small.dates, big.dates)) return false;
+  if (small.towns.size && big.towns.size && ![...small.towns].some(t => big.towns.has(t))) return false;
+  return [...small.parts].filter(v => big.parts.has(v)).length / small.parts.size >= 0.9;
+}
+
+// Her gruptan başvurulan, yoksa en uzun metin asıl ilan sayılır
+function findDuplicates(entries) {
+  const originals = [], duplicates = new Map();
+  for (const e of [...entries].sort((a, b) => !!b.applied - !!a.applied || b.text.length - a.text.length)) {
+    const match = !e.applied && !e.distinct && originals.find(o => isSameAd(o.text, e.text));
+    if (match) duplicates.set(e, match);
+    else originals.push(e);
+  }
+  return duplicates;
+}
+
+function duplicateCard(entry, original) {
+  const box = foldCard('cancelled', entry, titleOf(entry.text), 'Şununla aynı: ' + titleOf(original.text));
+  const separate = el('button', 'Farklı ilan', 'alt');
+  separate.addEventListener('click', () => {
+    entry.distinct = true;
+    persist();
+    render();
+  });
+  const actions = el('div', '', 'actions');
+  actions.append(separate, removeButton(entry));
+  box.append(el('div', entry.name, 'hint'), el('blockquote', entry.text), actions);
+  return box;
+}
+
+// Benzer iki ilan için karar kullanıcınındır
+function questionBox(entry, original) {
+  const box = el('div', '', 'question');
+  box.entry = entry;
+  box.append(el('h2', 'Bu iki ilan aynı mı?'));
+  const pair = el('div', '', 'pair');
+  for (const [label, item] of [['1. ilan', original], ['2. ilan', entry]]) {
+    const r = evaluate(item.name, item.text, ME);
+    const side = el('div', '', 'card cancelled');
+    const details = el('details');
+    details.append(el('summary', 'Metni göster'), el('blockquote', item.text));
+    const due = r.deadline ? `Son başvuru: ${fmtDate(r.deadline.end)}${r.deadline.clock}` : 'Son başvuru tarihi okunamadı';
+    side.append(el('div', label, 'hint'), el('h3', r.title), el('div', due, 'due'), el('div', item.name, 'hint'), details);
+    pair.append(side);
+  }
+  const answer = (text, key, cls) => {
+    const button = el('button', text, cls);
+    button.addEventListener('click', () => {
+      entry[key] = true;
+      persist();
+      render();
+    });
+    return button;
+  };
+  const actions = el('div', '', 'actions');
+  actions.append(answer('Evet, aynı ilan', 'confirmedSame'), answer('Hayır, farklı ilanlar', 'distinct', 'alt'));
+  box.append(pair, actions);
+  return box;
+}
+
+function daysLeft(end) {
+  if (end < new Date()) return 'süresi doldu';
+  const days = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  return days ? `${days} gün kaldı` : 'bugün son gün';
+}
+
+const dueText = d => d ? `Son başvuru: ${fmtDate(d.end)}${d.clock} (${daysLeft(d.end)})` : 'Son başvuru tarihi okunamadı';
+
+// Başvuru henüz açılmadıysa açılmasına, açıldıysa bitmesine kalan süre
+function dateWarning(deadline) {
+  if (!deadline) return el('span', 'Son başvuru tarihi okunamadı', 'warn');
+  const { start, end, clock } = deadline;
+  const wait = start ? Math.round((new Date(start).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000) : 0;
+  if (wait > 0) return el('span', `Başvuru ${wait} gün sonra açılıyor (${fmtDate(start)})`, 'warn');
+  const urgent = end >= new Date() && end - new Date() < 3 * 86400000;
+  return el('span', `Son başvuru: ${fmtDate(end)}${clock} (${daysLeft(end)})`, urgent ? 'warn urgent' : 'warn');
+}
+
+// Her tuşta kaydedilir; yeniden çizilmez ki yazarken imleç kaybolmasın
+function noteInput(entry) {
+  const note = el('input', '', 'note');
+  note.type = 'text';
+  note.maxLength = 300;
+  note.placeholder = 'Not: bana uygun kadro...';
+  note.setAttribute('aria-label', 'Not');
+  note.value = entry.note || '';
+  note.addEventListener('input', () => {
+    entry.note = note.value;
+    persist();
+  });
+  return note;
+}
+
+// Başvurulan ilanda ad, tarih uyarısı ve bu listeye eklenme tarihi gösterilir
+function appliedRow(entry) {
+  const row = el('div', '', 'row');
+  row.entry = entry;
+  const date = entry.appliedAt ? fmtDate(new Date(entry.appliedAt)) : 'tarih kaydedilmemiş';
+  // Yanlışlıkla işaretlenen ilan geri alınabilsin
+  const undo = el('button', 'Geri al', 'alt');
+  undo.addEventListener('click', async () => {
+    if (!await ask('Bu ilan Başvurduklarım listesinden çıkarılsın mı?', 'Listeden çıkar', false)) return;
+    entry.applied = false;
+    delete entry.appliedAt;
+    persist();
+    render();
+  });
+  const { deadline } = evaluate(entry.name, entry.text, ME);
+  row.append(el('span', titleOf(entry.text)), dateWarning(deadline), el('span', 'Eklenme: ' + date), undo, noteInput(entry));
+  return row;
+}
+
+const PLACES = { ok: 'Uygun İlanlar', check: 'Kontrol Edilecekler', no: 'Uygun Olmayan İlanlar', expired: 'Süresi Dolanlar' };
+
+// Sonucu kontrol ettirmek için paylaşılacak metin: engeller, dayandıkları cümleler ve ilanın tamamı
+function shareText(r) {
+  const mark = { no: 'ENGEL', check: 'BAK' };
+  const issues = r.notes.filter(n => mark[n.s]).map(n => `- ${mark[n.s]}: ${n.t}` + (n.o ? `\n  İlandaki cümle: ${n.o}` : ''));
+  return [
+    'İlan Eleyici sonucu doğru mu, kontrol eder misin?',
+    'İlan: ' + r.title,
+    'Aracın bölümü: ' + PLACES[r.place],
+    issues.length ? 'Engel ve uyarılar:\n' + issues.join('\n') : 'Engel veya uyarı yok.',
+    'İlanın tam metni:\n' + r.entry.text
+  ].join('\n\n');
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = el('textarea');
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    return done;
+  }
+}
+
+function copyButton(getText, caption = 'Kopyala') {
+  const button = el('button', caption);
+  button.addEventListener('click', async () => {
+    button.textContent = await copyText(getText()) ? 'Kopyalandı' : 'Kopyalanamadı';
+    setTimeout(() => { button.textContent = caption; }, 2000);
+  });
+  return button;
+}
+
+// Listedeki her kayıt: karttaki bilgiler ve şartlar, ilanın tam metni olmadan
+function allRecordsText() {
+  const duplicates = findDuplicates(saved.filter(e => !isCancellation(e.text)));
+  const records = saved.map((entry, i) => {
+    const r = assess(entry);
+    let place = PLACES[r.place] + (r.manual ? ' (elle taşıdım)' : '');
+    if (isCancellation(entry.text)) place = 'İptal edilenler';
+    else if (duplicates.has(entry)) place = entry.confirmedSame ? 'Aynı İlanlar' : 'Aynı mı diye soruluyor';
+    else if (entry.applied) place = 'Başvurduklarım' + (entry.appliedAt ? ` (eklenme: ${fmtDate(new Date(entry.appliedAt))})` : '');
+    const lines = [`${i + 1}. ${r.title}`, 'Bölüm: ' + place];
+    if (entry.note?.trim()) lines.push('Notum: ' + entry.note.trim());
+    if (place !== 'İptal edilenler') {
+      lines.push(r.deadline ? `Son başvuru: ${fmtDate(r.deadline.end)}${r.deadline.clock}` : 'Son başvuru tarihi okunamadı');
+      // "Şartları göster" listesi, dayandığı ilan cümlesiyle
+      const mark = { no: 'Engel', check: 'Bak', ok: 'Uygun' };
+      const order = { no: 0, check: 1, ok: 2 };
+      const terms = [...r.notes].sort((a, b) => order[a.s] - order[b.s])
+        .map(n => `- ${mark[n.s]}: ${n.t}` + (n.o ? `\n  İlandaki cümle: ${n.o}` : ''));
+      if (terms.length) lines.push('Şartlar:', ...terms);
+    }
+    return lines.join('\n');
+  });
+  return [`İlan Eleyici kayıtlarım (${saved.length} ilan)`, ...records].join('\n\n');
+}
+
+// Aracın "kontrol edin" dediği ilanı kullanıcı kendi kararıyla taşıyabilir; ilan silinmez
+function assess(entry) {
+  const r = { ...evaluate(entry.name, entry.text, ME), entry };
+  // Eksik bilgiyle verilen sonuç yanıltır; bilgiler tamamlanınca kendiliğinden çıkar
+  const missing = missingFields();
+  if (missing.length) {
+    r.incomplete = true;
+    r.status = 'check';
+    r.notes = [{ s: 'check', t: 'Önce bilgilerinizi tamamlayın: ' + missing.join(', ') }];
+  }
+  r.expired = !!r.deadline && r.deadline.end < new Date();
+  if (!r.expired && r.status === 'check' && (entry.verdict === 'no' || entry.verdict === 'ok')) {
+    r.status = entry.verdict;
+    r.manual = true;
+  }
+  // Listede durduğu kutu: süresi dolan, gerçekten uymayanlarla karışmasın
+  r.place = r.expired ? 'expired' : r.status;
+  return r;
+}
+
+function verdictButton(entry, caption, verdict) {
+  const button = el('button', caption, verdict === 'no' ? 'alt' : '');
+  button.addEventListener('click', () => {
+    if (verdict) entry.verdict = verdict;
+    else delete entry.verdict;
+    persist();
+    render();
+  });
+  return button;
+}
+
+const wholeDays = d => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+function dueBadge(r) {
+  if (!r.deadline) return el('span', 'Tarih okunamadı', 'badge');
+  if (r.expired) return el('span', 'Süresi doldu', 'badge');
+  const wait = r.deadline.start ? wholeDays(r.deadline.start) : 0;
+  if (wait > 0) return el('span', `${wait} gün sonra açılıyor`, 'badge later');
+  const days = wholeDays(r.deadline.end);
+  return el('span', days ? `${days} gün kaldı` : 'Bugün son gün', 'badge' + (days < 3 ? ' urgent' : days < 7 ? ' soon' : ''));
+}
+
+function card(r) {
+  const mark = { ok: 'Uygun', check: 'Bak', no: 'Engel' };
+  // Tarih zaten etikette yazıyor, nedenlerde tekrarlanmaz
+  const why = r.status === 'ok' ? [] : r.notes.filter(n => n.s === r.status && !n.t.startsWith('Son başvuru')).map(n => n.t);
+  const box = foldCard(r.expired ? 'cancelled' : r.status, r.entry, r.title, why.join(' · '), dueBadge(r));
+  if (r.worker) box.querySelector('h3').prepend(el('span', 'Kamu işçi', 'kindTag'));
+  box.append(el('div', dueText(r.deadline), 'due'), el('div', r.name, 'hint'));
+  if (r.manual) box.append(el('div', r.status === 'no' ? 'Siz elle "Uygun değil" dediniz' : 'Siz elle "Uygun" dediniz', 'hint'));
+
+  if (!r.incomplete) {
+    const terms = el('div', '', 'terms');
+    const order = { no: 0, check: 1, ok: 2 };
+    for (const n of [...r.notes].sort((a, b) => order[a.s] - order[b.s])) {
+      const body = el('div', n.t);
+      if (n.o) {
+        const d = el('details');
+        d.append(el('summary', 'ilandaki cümle', 'hint'), el('blockquote', n.o));
+        body.append(d);
+      }
+      terms.append(el('span', mark[n.s], 'tag ' + n.s), body);
+    }
+    box.append(terms);
+  }
+  box.append(noteInput(r.entry));
+
+  const actions = el('div', '', 'actions');
+  const label = el('label');
+  const tick = el('input');
+  tick.type = 'checkbox';
+  tick.addEventListener('change', () => {
+    Object.assign(r.entry, { applied: true, appliedAt: Date.now() });
+    persist();
+    render();
+  });
+  label.append(tick, document.createTextNode(' Başvurdum'));
+  actions.append(label);
+  if (r.manual) actions.append(verdictButton(r.entry, 'Taşımayı geri al', null));
+  else if (r.status === 'check' && !r.incomplete && !r.expired) actions.append(verdictButton(r.entry, 'Uygun değil', 'no'), verdictButton(r.entry, 'Uygun', 'ok'));
+  actions.append(copyButton(() => shareText(r)), removeButton(r.entry));
+  box.append(actions);
+  return box;
+}
+
+// undefined: sayfa yeni açıldı, ilk dolu kutu kendiliğinden açılır
+let openTab;
+
+// Arama: büyük/küçük harf, Türkçe harfler ve noktalı/noktasız i fark etmez; kelimelerin hepsi geçmeli
+let query = '';
+let autoOpen = false;
+const fold = s => lower(clean(s)).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+const folded = new Map();
+function matches(entry) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  if (!folded.has(entry.text)) folded.set(entry.text, fold(entry.text));
+  const haystack = `${folded.get(entry.text)} ${fold(entry.name || '')} ${fold(entry.note || '')}`;
+  return words.every(w => haystack.includes(w));
+}
+const searchBox = el('input', '', 'search');
+searchBox.type = 'search';
+searchBox.placeholder = 'İlanlarda ara (başlık, kurum, şehir, kadro, notlarım...)';
+searchBox.setAttribute('aria-label', 'İlanlarda ara');
+searchBox.addEventListener('input', () => {
+  query = searchBox.value;
+  autoOpen = true;
+  render();
+});
+
+// Sıralama ve filtre seçimi bu cihazda hatırlanır
+const VIEW = 'ilanGorunum';
+const NO_FILTER = { left: '', open: '', city: '', noted: false };
+let view = { sort: 'due', ...NO_FILTER };
+try { view = { ...view, ...JSON.parse(localStorage.getItem(VIEW)) }; } catch {}
+const filtering = () => Object.keys(NO_FILTER).some(k => view[k]);
+function setView(change) {
+  Object.assign(view, change);
+  try { localStorage.setItem(VIEW, JSON.stringify(view)); } catch {}
+}
+
+// Büyük harfle aranır: "ordu", "ağrı" gibi kelimeler il sanılmasın
+const citiesByText = new Map();
+function citiesOf(text) {
+  if (!citiesByText.has(text)) {
+    const t = clean(text);
+    citiesByText.set(text, PROVINCES.filter(c => new RegExp(`(?<!\\p{L})(${capital(c)}|${c.toLocaleUpperCase('tr')})(?!\\p{L})`, 'u').test(t)));
+  }
+  return citiesByText.get(text);
+}
+
+function passesFilter(r) {
+  const d = r.deadline, waiting = !!d?.start && wholeDays(d.start) > 0;
+  if (view.left && !(d && !r.expired && wholeDays(d.end) <= Number(view.left))) return false;
+  if (view.open === 'now' && !(d && !r.expired && !waiting)) return false;
+  if (view.open === 'later' && !waiting) return false;
+  if (view.city && !citiesOf(r.entry.text).includes(view.city)) return false;
+  return !view.noted || !!r.entry.note?.trim();
+}
+
+// Süresi yaklaşan önce, tarihi okunamayan sonra, süresi dolan en sonda
+function dueOrder(a, b) {
+  const rank = r => r.expired ? 2 : r.deadline ? 0 : 1;
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (!a.deadline) return 0;
+  return (a.expired ? -1 : 1) * (a.deadline.end - b.deadline.end);
+}
+
+const filterBar = el('div', '', 'filters');
+const filterInputs = {};
+for (const [key, caption, options] of [
+  ['sort', 'Sırala', [['due', 'Süresi yaklaşan'], ['new', 'Son eklenen'], ['old', 'İlk eklenen'], ['name', 'Ada göre (A-Z)']]],
+  ['left', 'Kalan süre', [['', 'Hepsi'], ['3', '3 gün'], ['7', '7 gün'], ['15', '15 gün']]],
+  ['open', 'Başvuru durumu', [['', 'Hepsi'], ['now', 'Açık'], ['later', 'Henüz açılmadı']]],
+  ['city', 'Şehir', []]
+]) {
+  const label = el('label', caption), select = el('select');
+  select.append(...options.map(([value, text]) => new Option(text, value)));
+  select.addEventListener('change', () => {
+    setView({ [key]: select.value });
+    autoOpen = key !== 'sort';
+    render();
+  });
+  filterInputs[key] = select;
+  label.append(select);
+  filterBar.append(label);
+}
+filterInputs.city.title = 'İlanda adı geçen iller; görev yeri olmayabilir';
+const notedLabel = el('label', '', 'chip');
+filterInputs.noted = el('input');
+filterInputs.noted.type = 'checkbox';
+filterInputs.noted.addEventListener('change', () => {
+  setView({ noted: filterInputs.noted.checked });
+  autoOpen = true;
+  render();
+});
+notedLabel.append(filterInputs.noted, 'Not yazdıklarım');
+filterBar.append(notedLabel);
+function updateFilterBar() {
+  const cities = new Set(saved.flatMap(e => citiesOf(e.text)));
+  if (view.city) cities.add(view.city);
+  filterInputs.city.replaceChildren(new Option('Hepsi', ''), ...[...cities].sort((a, b) => a.localeCompare(b, 'tr')).map(c => new Option(capital(c), c)));
+  for (const key of ['sort', 'left', 'open', 'city']) filterInputs[key].value = view[key];
+  filterInputs.noted.checked = view.noted;
+}
+
+// Yedekleme, kopyalama ve silme tek menüde durur
+function actionsMenu() {
+  const menu = el('details', '', 'menu'), panel = el('div', '', 'menuPanel');
+  panel.append(backupButton(), restoreButton(), copyButton(allRecordsText, 'Tümünü kopyala'), clearAllButton());
+  menu.append(el('summary', 'İşlemler'), panel);
+  return menu;
+}
+document.addEventListener('click', e => {
+  for (const menu of document.querySelectorAll('.menu[open]')) if (!menu.contains(e.target)) menu.open = false;
+});
+
+function render() {
+  const box = $('results');
+  box.hidden = false;
+  const focused = [searchBox, ...Object.values(filterInputs)].find(n => n === document.activeElement);
+  // Silme veya işaretleme sonrası açık bölümler kapanmasın
+  const wasOpen = new Set([...box.querySelectorAll('details[data-key][open]')].map(d => d.dataset.key));
+  const openCards = new Set([...box.querySelectorAll('.card[open]')].map(c => c.entry));
+  const header = el('div', '', 'bar');
+  header.append(el('h2', `3. İlan listem (${saved.length})`));
+  // Yedekten yükle, liste boşken de görünür: kayıtlar silindiğinde gerekir
+  header.append(saved.length ? actionsMenu() : restoreButton());
+  box.replaceChildren(header);
+  if (saved.length) {
+    updateFilterBar();
+    box.append(searchBox, filterBar);
+  }
+
+  // İçeriği olan bölüm tıklayınca açılır, boş olan yalnızca başlığını gösterir
+  const section = (kind, title, nodes) => {
+    const filled = nodes.length > 0;
+    const wrap = el(filled ? 'details' : 'div', '', 'area area-' + kind);
+    wrap.append(el(filled ? 'summary' : 'div', `${title} (${nodes.length})`, 'head tag ' + kind), ...nodes);
+    if (filled) {
+      wrap.dataset.key = kind;
+      wrap.open = wasOpen.has(kind);
+    }
+    return wrap;
+  };
+
+  const cancelled = saved.filter(e => isCancellation(e.text));
+  const duplicates = findDuplicates(saved.filter(e => !cancelled.includes(e)));
+  const active = saved.filter(e => !cancelled.includes(e) && !duplicates.has(e));
+  // Sınıflandırma tüm listeye göre yapılır, arama ve filtre yalnızca gösterileni süzer
+  const info = new Map(saved.map(e => [e, assess(e)]));
+  const seen = new Set(saved.filter(e => matches(e) && passesFilter(info.get(e))));
+  const place = new Map(saved.map((e, i) => [e, i]));
+  const compare = {
+    due: (a, b) => dueOrder(a, b) || place.get(b.entry) - place.get(a.entry),
+    new: (a, b) => place.get(b.entry) - place.get(a.entry),
+    old: (a, b) => place.get(a.entry) - place.get(b.entry),
+    name: (a, b) => a.title.localeCompare(b.title, 'tr')
+  }[view.sort];
+  const arrange = entries => entries.filter(e => seen.has(e)).map(e => info.get(e)).sort(compare);
+  const applied = arrange(active.filter(e => e.applied));
+  const list = arrange(active.filter(e => !e.applied));
+  const cards = kind => list.filter(r => r.place === kind).map(card);
+
+  const groups = [
+    ['ok', 'Uygun İlanlar', cards('ok')],
+    ['check', 'Kontrol Edilecekler', cards('check')],
+    ['no', 'Uygun Olmayan İlanlar', cards('no')],
+    ['expired', 'Süresi Dolanlar', cards('expired')],
+    ['cancelled', 'İptal edilenler', arrange(cancelled).map(r => cancelledCard(r.entry))],
+    ['same', 'Aynı İlanlar', arrange([...duplicates.keys()].filter(e => e.confirmedSame)).map(r => duplicateCard(r.entry, duplicates.get(r.entry)))]
+  ];
+  for (const [, , nodes] of groups) for (const node of nodes) node.open = openCards.has(node.entry);
+  if (openTab === undefined && saved.length) openTab = ['ok', 'check'].find(kind => cards(kind).length) ?? null;
+  // Aramada sonuç çıkan ilk kutu kendiliğinden açılır
+  if (autoOpen) {
+    autoOpen = false;
+    if ((query.trim() || filtering()) && !groups.some(([kind, , nodes]) => kind === openTab && nodes.length)) {
+      openTab = groups.find(([, , nodes]) => nodes.length)?.[0] ?? null;
+    }
+  }
+  // Kutular yan yana durur; seçilen kutunun kartları altta tam genişlikte açılır
+  const columns = el('div', '', 'columns');
+  for (const [kind, title, nodes] of groups) {
+    const tab = el('button', `${title} (${nodes.length})`, `area tab area-${kind} tag ${kind}`);
+    tab.type = 'button';
+    tab.disabled = !nodes.length;
+    tab.setAttribute('aria-expanded', String(openTab === kind && nodes.length > 0));
+    tab.addEventListener('click', () => {
+      openTab = openTab === kind ? null : kind;
+      render();
+    });
+    columns.append(tab);
+  }
+  const shown = groups.find(([kind, , nodes]) => kind === openTab && nodes.length);
+  const panel = shown ? el('div', '', 'area area-' + shown[0]) : null;
+  if (panel) panel.append(...shown[2]);
+  if (filtering() || query.trim()) {
+    const status = el('div', '', 'filterStatus'), reset = el('button', 'Filtreyi temizle', 'alt miniBtn');
+    reset.addEventListener('click', () => {
+      query = searchBox.value = '';
+      setView(NO_FILTER);
+      render();
+    });
+    status.append(el('span', seen.size ? `${saved.length} ilandan ${seen.size} tanesi gösteriliyor` : 'Aramaya veya filtreye uyan ilan yok'), reset);
+    box.append(status);
+  }
+  for (const [entry, original] of duplicates) {
+    if (!entry.confirmedSame && seen.has(entry)) box.append(questionBox(entry, original));
+  }
+  box.append(section('applied', 'Başvurduklarım', applied.map(r => appliedRow(r.entry))), columns);
+  if (panel) box.append(panel);
+  showResults();
+  focused?.focus({ preventScroll: true });
+  if (focused === searchBox) searchBox.setSelectionRange(searchBox.value.length, searchBox.value.length);
+}
+
+// .docx bir zip arşividir; metin içindeki word/document.xml dosyasındadır
+async function readDocx(buffer) {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('Word dosyası açılamadı, bozuk veya şifreli olabilir');
+  let at = view.getUint32(end + 16, true), xml = null;
+  for (let left = view.getUint16(end + 10, true); left > 0; left--) {
+    const size = view.getUint32(at + 20, true), nameLength = view.getUint16(at + 28, true);
+    if (new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)) === 'word/document.xml') {
+      const local = view.getUint32(at + 42, true);
+      const from = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = new Blob([bytes.subarray(from, from + size)]);
+      xml = await (view.getUint16(at + 10, true) ? new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))) : data).text();
+      break;
+    }
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  if (xml === null) throw new Error('Word dosyasında metin bulunamadı');
+  let text = '';
+  const walk = node => {
+    for (const child of node.children) {
+      const tag = child.localName;
+      // Metin kutuları eski Word sürümleri için ikinci kez yazılır
+      if (tag === 'Fallback') continue;
+      if (tag === 't') text += child.textContent;
+      else if (tag === 'tab') text += ' ';
+      else if (tag === 'br' || tag === 'cr') text += '\n';
+      else walk(child);
+      if (tag === 'p') text += '\n';
+    }
+  };
+  walk(new DOMParser().parseFromString(xml, 'application/xml'));
+  return text.replace(/\n\s*\n+/g, '\n');
+}
+
+async function readFile(file) {
+  if (/\.doc$/i.test(file.name)) throw new Error('eski Word biçimi okunamaz. Dosyayı Word ile açıp .docx olarak kaydedin');
+  if (/\.docx$/i.test(file.name)) return readDocx(await file.arrayBuffer());
+  if (!/\.(pdf|txt)$/i.test(file.name)) throw new Error('yalnızca PDF, Word (.docx) veya TXT okunur. Metni kopyalayıp yapıştırabilirsiniz');
+  if (!/\.pdf$/i.test(file.name)) {
+    const bytes = await file.arrayBuffer();
+    const text = new TextDecoder().decode(bytes);
+    // Not Defteri'nin eski "ANSI" kaydı Türkçede windows-1254'tür
+    return text.includes(String.fromCharCode(0xFFFD)) ? new TextDecoder('windows-1254').decode(bytes) : text;
+  }
+  if (!window.pdfjsLib) throw new Error('PDF okuyucu yüklenemedi, internet bağlantısını kontrol edin');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // CVE-2024-4367: bu pdf.js sürümü eval açıkken kötü niyetli bir PDF'in kod çalıştırmasına izin verir
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  let text = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const content = await (await pdf.getPage(i)).getTextContent();
+    for (const it of content.items) text += it.str + (it.hasEOL ? '\n' : '');
+    text += '\n';
+  }
+  // Sayfa numaraları cümleleri bölmesin
+  return text.replace(/^\s*\d+\s*\/\s*\d+\s*$/gm, '').replace(/\n\s*\n+/g, '\n');
+}
+
+let chosen = [];
+function addFiles(files) {
+  chosen.push(...files);
+  $('filelist').textContent = chosen.map(f => f.name).join(', ');
+}
+$('files').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; check(); });
+$('pick').addEventListener('click', () => $('files').click());
+$('pasteButton').addEventListener('click', async () => {
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // Panoya izin yoksa imleç kutuya alınır, Ctrl+V de otomatik kontrol eder
+    $('paste').focus();
+    return;
+  }
+  if (!text.trim()) {
+    $('message').textContent = 'Panoda metin yok. Önce ilan metnini kopyalayın.';
+    return;
+  }
+  // Kutuda metin varsa üzerine yazılmaz, ayrı ilan olarak eklenir
+  $('paste').value = $('paste').value.trim() ? $('paste').value.trimEnd() + '\n---\n' + text : text;
+  $('message').textContent = '';
+  autoCheck(text);
+});
+// Kısa bir parça yapıştırmak (kelime, düzeltme) ilan sayılmaz
+function autoCheck(pasted) {
+  if (pasted.trim().length >= 80) check();
+}
+// "paste" olayı metin kutuya yazılmadan önce gelir
+$('paste').addEventListener('paste', e => {
+  const text = e.clipboardData.getData('text');
+  setTimeout(() => autoCheck(text));
+});
+// Sayfaya bırakılan dosya sayfanın yerine açılmasın
+const hasFiles = e => e.dataTransfer.types.includes('Files');
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  $('dropZone').hidden = false;
+});
+// relatedTarget boşsa dosya pencereden çıkmıştır
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropZone').hidden = true; });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  $('dropZone').hidden = true;
+  addFiles([...e.dataTransfer.files]);
+  check();
+});
+function clearInputs() {
+  chosen = []; $('filelist').textContent = ''; $('paste').value = '';
+}
+$('clear').addEventListener('click', () => { clearInputs(); $('message').textContent = ''; });
+
+async function check() {
+  triedCheck = true;
+  markRequired();
+  if (missingFields().length) {
+    $('profileBox').open = true;
+  }
+  // Girdiler hemen alınır: PDF okunurken yeni yapıştırılan metin silinmesin
+  const files = chosen, typed = $('paste').value;
+  clearInputs();
+  const incoming = [], errors = [];
+  for (const f of files) {
+    $('message').textContent = `Okunuyor: ${f.name}...`;
+    try {
+      const text = await readFile(f);
+      if (text.trim().length < 50) errors.push(f.name + ': metin okunamadı (taranmış/resim PDF olabilir)');
+      else incoming.push({ name: f.name, text });
+    } catch (err) {
+      errors.push(f.name + ': ' + err.message);
+    }
+  }
+  for (const text of typed.split(/^\s*-{3,}\s*$/m).filter(t => t.trim())) {
+    if (/^https?:\/\/\S+$/.test(text.trim())) errors.push('Web bağlantısı okunamaz. İlan sayfasındaki metni kopyalayıp yapıştırın.');
+    else if (text.trim().length < 50) errors.push('Metin çok kısa, ilan sayılmadı.');
+    else incoming.push({ name: 'Yapıştırılan metin', text });
+  }
+
+  const known = new Set(saved.map(e => fingerprint(e.text)));
+  const added = [];
+  for (const entry of incoming) {
+    const key = fingerprint(entry.text);
+    if (known.has(key)) continue;
+    known.add(key);
+    saved.push(entry);
+    added.push(entry);
+  }
+  persist();
+  render();
+  const extras = [];
+  const repeated = incoming.length - added.length;
+  if (repeated) extras.push(resultBox('info', 'ZATEN LİSTEDE', `${repeated} ilan daha önce eklenmiş`));
+  extras.push(...errors.map(text => resultBox('info', 'EKLENEMEDİ', text)));
+  if (added.length || extras.length) {
+    results = { added, extras, node: el('div') };
+    $('message').replaceChildren(results.node);
+    showResults();
+  } else $('message').textContent = 'Önce dosya seçin veya metin yapıştırın.';
+}
+
+// Son incelenen ilanların sonucu; bilgi değişince veya ilan silinince render ile yenilenir
+let results = null;
+function showResults() {
+  if (!results?.node.isConnected) return;
+  const label = { ok: 'UYGUN', check: 'KONTROL EDİN', no: 'UYGUN DEĞİL' };
+  const duplicates = findDuplicates(saved.filter(e => !isCancellation(e.text)));
+  const boxes = results.added.filter(e => saved.includes(e)).map(e => {
+    const title = titleOf(e.text);
+    const open = () => openEntry(e);
+    if (duplicates.has(e)) return resultBox('same', 'LİSTEDE BENZERİ VAR', title, e.confirmedSame ? '' : 'Bu iki ilan aynı mı, yanıtlayın.', open);
+    if (isCancellation(e.text)) return resultBox('info', 'İPTAL İLANI', title, 'Ayrı bölüme eklendi.', open);
+    const r = assess(e);
+    const why = r.status === 'ok' ? '' : r.notes.filter(n => n.s === r.status).map(n => n.t).join(' · ');
+    const due = dueText(r.deadline);
+    if (r.expired) return resultBox('info', 'SÜRESİ DOLMUŞ', title, due, open);
+    if (r.incomplete) return resultBox('info', 'BİLGİLERİNİZ EKSİK', title, `${due}\n${why}`, openProfile, 'Bilgileri tamamla');
+    return resultBox(r.status, label[r.status], title, why ? `${due}\n${why}` : due, open);
+  });
+  results.node.replaceChildren(...boxes, ...results.extras);
+}
+
+function openProfile() {
+  $('profileBox').open = true;
+  markRequired();
+  $('profileBox').scrollIntoView({ block: 'start' });
+  form.querySelector('.invalid')?.focus({ preventScroll: true });
+}
+
+// Sonuca basılınca ilanın listedeki kartı açılır
+function openEntry(entry) {
+  query = searchBox.value = '';
+  openTab = isCancellation(entry.text) ? 'cancelled' : entry.confirmedSame ? 'same' : assess(entry).place;
+  setView(NO_FILTER);
+  render();
+  const node = [...$('results').querySelectorAll('.card, .question, .row')].find(n => n.entry === entry);
+  if (!node) return;
+  const outer = node.parentElement.closest('details');
+  if (outer) outer.open = true;
+  if (node.matches('.card')) node.open = true;
+  node.classList.add('found');
+  setTimeout(() => node.classList.remove('found'), 2000);
+  node.scrollIntoView({ block: 'center' });
+}
+
+function resultBox(kind, head, title, why, onOpen, caption = 'İlanı aç') {
+  const box = el(onOpen ? 'button' : 'div', '', 'result ' + kind);
+  box.append(el('strong', head), el('div', title));
+  if (why) box.append(el('div', why, 'why'));
+  if (onOpen) {
+    box.type = 'button';
+    box.append(el('div', caption, 'go'));
+    box.addEventListener('click', onOpen);
+  }
+  return box;
+}
+$('run').addEventListener('click', check);
+
+const form = $('profile');
+for (const c of [...PROVINCES].sort((a, b) => a.localeCompare(b, 'tr'))) {
+  form.elements.city.append(new Option(c[0].toLocaleUpperCase('tr') + c.slice(1), c));
+}
+// Puan en fazla 2 yıl geçerli; gerçekte girilebilecek yıl sayısı zaten sınırlı
+const thisYear = new Date().getFullYear();
+for (const y of [thisYear, thisYear - 1, thisYear - 2]) {
+  form.elements.year.append(new Option(y, y));
+}
+for (const c of ['A1', 'A2', 'A', 'B', 'C', 'D', 'E', 'F', 'G']) {
+  const label = el('label');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.name = 'licenses';
+  box.value = c.toLowerCase();
+  label.append(box, document.createTextNode(c));
+  $('licenseField').querySelector('div').append(label);
+}
+
+// Doğum tarihi üç listeden seçilir, gizli "birth" alanında YYYY-AA-GG olarak durur
+const birthParts = [$('birthYear'), $('birthMonth'), $('birthDay')];
+const twoDigits = n => String(n).padStart(2, '0');
+for (let d = 1; d <= 31; d++) $('birthDay').append(new Option(d, twoDigits(d)));
+for (let m = 1; m <= 12; m++) $('birthMonth').append(new Option(new Date(2000, m - 1).toLocaleDateString('tr-TR', { month: 'long' }), twoDigits(m)));
+for (let y = Number(BIRTH_MAX.slice(0, 4)); y >= Number(BIRTH_MIN.slice(0, 4)); y--) $('birthYear').append(new Option(y, y));
+// 31 Nisan gibi olmayan günler listeden çıkar; yıl seçilmediyse 29 Şubat kalır
+function readBirth() {
+  const [year, month, day] = birthParts;
+  const lastDay = month.value ? new Date(year.value || 2000, month.value, 0).getDate() : 31;
+  for (const o of day.options) o.hidden = Number(o.value) > lastDay;
+  if (Number(day.value) > lastDay) day.value = '';
+  form.elements.birth.value = birthParts.every(s => s.value) ? birthParts.map(s => s.value).join('-') : '';
+}
+for (const [value, { name }] of Object.entries(JOBS)) form.elements.job.append(new Option(name, value));
+for (const [value, { name }] of Object.entries(DOCS)) {
+  const label = el('label'), box = el('input');
+  Object.assign(box, { type: 'checkbox', name: 'docs', value });
+  label.append(box, document.createTextNode(name));
+  $('docField').querySelector('div').append(label);
+}
+// Birden fazla işaretlenebilen alanlar dizi olarak saklanır
+const LISTS = ['categories', 'licenses', 'docs'];
+const boxesOf = name => [...form.querySelectorAll(`[name=${name}]`)];
+const checkedOf = name => boxesOf(name).filter(b => b.checked).map(b => b.value);
+function updateCategories() {
+  const chosen = checkedOf('categories');
+  $('workerGroup').hidden = !chosen.includes('isci');
+  form.classList.toggle('noKpss', !chosen.includes('kpss'));
+}
+
+// Her öğrenim seviyesinin tek bir KPSS puan türü vardır; aynı anda yalnızca biri gösterilir
+const scoreFieldFor = edu => ({ '2': 'p94', '3': 'p93', '4': 'p3' })[edu] || null;
+function updateScoreVisibility() {
+  const edu = form.elements.edu.value;
+  $('scoreField94').hidden = edu !== '2';
+  $('scoreField93').hidden = edu !== '3';
+  $('scoreField3').hidden = edu !== '4';
+}
+
+// İlçe listesi seçilen ile göre dolar
+function fillDistricts(city, chosen = '') {
+  const select = form.elements.district;
+  select.replaceChildren(new Option(city ? 'Seçin' : 'Önce ili seçin', ''));
+  for (const d of [...(DISTRICTS[city] || [])].sort((a, b) => a.localeCompare(b, 'tr'))) select.append(new Option(d, d, false, key(d) === key(chosen)));
+  select.disabled = !city;
+}
+
+function showProfile() {
+  const data = activeProfile();
+  for (const field of form.elements) {
+    if (LISTS.includes(field.name)) field.checked = (data[field.name] || (field.name === 'categories' ? ['kpss'] : [])).includes(field.value);
+    else if (field.name) {
+      field.value = data[field.name] || '';
+      if (field.selectedIndex < 0) field.value = '';
+    }
+  }
+  fillDistricts(data.city, data.district);
+  const birth = (data.birth || '').split('-');
+  birthParts.forEach((s, i) => { s.value = birth[i] || ''; if (s.selectedIndex < 0) s.value = ''; });
+  readBirth();
+  ME = buildProfile(data);
+  updateScoreVisibility();
+  updateCategories();
+  describeProfile();
+  updatePill(data);
+  updateSwitcher();
+}
+
+// İsmin baş harfi ve isme göre sabit ama rastgele görünen bir renk
+function hueFromName(s) {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.codePointAt(0)) % 360;
+  return h;
+}
+function paintAvatar(node, p) {
+  const name = (p.isim || '').trim();
+  node.textContent = name ? [...name][0].toLocaleUpperCase('tr') : orderOf(p);
+  node.style.background = name ? `hsl(${hueFromName(name)}, 60%, 30%)` : '#6b7480';
+}
+const orderOf = p => userProfiles.findIndex(q => q.id === p.id) + 1;
+function updatePill(data) {
+  const name = (data.isim || '').trim();
+  paintAvatar($('avatar'), data);
+  // Yazarken imleç ve sondaki boşluk bozulmasın
+  if (document.activeElement !== $('pillName')) $('pillName').value = name;
+  $('pillName').placeholder = `Profil ${orderOf(data)}`;
+}
+
+function updateSwitcher() {
+  // Son kalan profil silinemez
+  $('deleteProfile').hidden = userProfiles.length < 2;
+  $('profileList').replaceChildren(...userProfiles.filter(p => p.id !== activeId).map(p => {
+    const button = el('button'), avatar = el('span', '', 'avatar');
+    button.type = 'button';
+    paintAvatar(avatar, p);
+    button.append(avatar, el('span', p.isim || `Profil ${orderOf(p)}`));
+    button.addEventListener('click', () => {
+      activeId = p.id;
+      $('profileMenu').open = false;
+      saveActiveId();
+      showProfile();
+      render();
+    });
+    return button;
+  }));
+}
+
+// Hangi alanların zorunlu olduğu, girilen cinsiyet ve öğrenime göre değişir
+function requiredFieldNames() {
+  const names = ['edu', 'birth', 'gender', 'city'];
+  const score = scoreFieldFor(form.elements.edu.value);
+  // İşçi ilanlarının çoğu puan istemez
+  if (score && checkedOf('categories').includes('kpss')) names.push(score);
+  if (form.elements.gender.value !== 'k') names.push('military');
+  return names;
+}
+const FIELD_NAMES = { edu: 'öğrenim', birth: 'doğum tarihi', gender: 'cinsiyet', city: 'yaşadığınız il', military: 'askerlik', p94: 'KPSS puanı', p93: 'KPSS puanı', p3: 'KPSS puanı' };
+const fieldOk = n => !!form.elements[n].value && inRange(n, form.elements[n].value);
+const missingFields = () => requiredFieldNames().filter(n => !fieldOk(n)).map(n => FIELD_NAMES[n]);
+function profileProgress() {
+  const names = requiredFieldNames();
+  const filled = names.filter(fieldOk).length;
+  return { filled, total: names.length };
+}
+
+const fieldErrors = {};
+for (const name of ['birth', ...SCORE_FIELDS]) {
+  fieldErrors[name] = el('small', '', 'fieldError');
+  fieldErrors[name].setAttribute('role', 'alert');
+  form.elements[name].after(fieldErrors[name]);
+}
+const SCORE_ERROR = 'Puan 0 ile 100 arasında olmalı';
+function showErrors() {
+  for (const name of SCORE_FIELDS) {
+    const { value } = form.elements[name];
+    fieldErrors[name].textContent = value && !inRange(name, value) ? SCORE_ERROR : '';
+  }
+  // Seçim sürerken uyarı çıkmasın; alandan çıkınca bakılır
+  const { value } = form.elements.birth, choosing = $('birthField').contains(document.activeElement);
+  fieldErrors.birth.textContent = value ? (inRange('birth', value) ? '' : 'Yaş 15 ile 80 arasında olmalı')
+    : !choosing && birthParts.some(s => s.value) ? 'Gün, ay ve yılı seçin' : '';
+}
+form.addEventListener('focusout', () => setTimeout(showErrors));
+
+function describeProfile() {
+  showErrors();
+  $('militaryField').hidden = ME.gender === 'k';
+  const parts = [
+    ME.birth && fmtDate(ME.birth),
+    LEVELS[ME.edu],
+    ...Object.entries(ME.scores).map(([t, v]) => `P${t}: ${v}`),
+    ME.licenses.length && 'Ehliyet: ' + ME.licenses.join(', ').toUpperCase(),
+    ME.city && ME.city[0].toLocaleUpperCase('tr') + ME.city.slice(1)
+  ].filter(Boolean);
+  $('profileLine').textContent = parts.join(' · ');
+  const { filled, total } = profileProgress();
+  $('profileProgress').textContent = `(${filled}/${total} alan dolduruldu)`;
+}
+
+// "Kontrol et" basıldıktan sonra boş zorunlu alanlar kırmızıyla işaretlenir
+let triedCheck = false;
+function markRequired() {
+  for (const name of requiredFieldNames()) {
+    if (name === 'birth') for (const s of birthParts) s.classList.toggle('invalid', !fieldOk(name) && (!s.value || !!form.elements.birth.value));
+    else form.elements[name].classList.toggle('invalid', !fieldOk(name));
+  }
+}
+
+form.addEventListener('input', e => {
+  if (e.target.name === 'categories') {
+    // En az bir tür seçili kalır
+    if (!checkedOf('categories').length) e.target.checked = true;
+    updateCategories();
+  }
+  if (e.target.name === 'city') fillDistricts(e.target.value);
+  if (birthParts.includes(e.target)) readBirth();
+  // Sınırı aşan puan kutuya yazılamaz, önceki değer kalır
+  if (SCORE_FIELDS.includes(e.target.name) && e.target.value && !inRange(e.target.name, e.target.value)) {
+    const before = activeProfile()[e.target.name] || '';
+    e.target.value = inRange(e.target.name, before) ? before : '';
+    fieldErrors[e.target.name].textContent = SCORE_ERROR;
+    return;
+  }
+  // Öğrenim değişince başka seviyeye ait eski puan kalmasın
+  if (e.target.name === 'edu') {
+    for (const n of ['p94', 'p93', 'p3']) if (n !== scoreFieldFor(e.target.value)) form.elements[n].value = '';
+    updateScoreVisibility();
+  }
+  const current = activeProfile();
+  const data = { id: current.id, isim: current.isim || '' };
+  for (const field of form.elements) {
+    if (field.name && !LISTS.includes(field.name)) data[field.name] = field.value;
+  }
+  for (const name of LISTS) data[name] = checkedOf(name);
+  userProfiles = userProfiles.map(p => p.id === data.id ? data : p);
+  saveProfiles(userProfiles);
+  ME = buildProfile(data);
+  describeProfile();
+  updatePill(data);
+  updateSwitcher();
+  if (triedCheck) markRequired();
+  render();
+});
+window.addEventListener('storage', e => {
+  if (e.key === PROFILES || e.key === ACTIVE_PROFILE || e.key === null) {
+    userProfiles = loadProfiles();
+    if (!userProfiles.some(p => p.id === activeId)) activeId = userProfiles[0].id;
+    showProfile();
+    render();
+  }
+});
+
+$('addProfile').addEventListener('click', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  const fresh = { id: newId(), isim: '' };
+  userProfiles.push(fresh);
+  activeId = fresh.id;
+  saveProfiles(userProfiles);
+  saveActiveId();
+  showProfile();
+  $('profileMenu').open = false;
+  $('profileBox').open = true;
+  render();
+});
+$('deleteProfile').addEventListener('click', async () => {
+  $('profileMenu').open = false;
+  const { id, isim } = activeProfile(), name = isim || `Profil ${orderOf(activeProfile())}`;
+  if (!await ask(`1/2 - Emin misiniz? "${name}" profili ve bilgileri silinecek. İlan listeniz kalır.`, 'Profili sil')) return;
+  if (!await ask('2/2 - Son kez: Emin misiniz? Bu işlem geri alınamaz.', 'Profili sil')) return;
+  userProfiles = userProfiles.filter(p => p.id !== id);
+  activeId = userProfiles[0].id;
+  saveProfiles(userProfiles);
+  saveActiveId();
+  showProfile();
+  render();
+});
+$('clearProfile').addEventListener('click', async e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!await ask('1/2 - Emin misiniz? Bu profildeki bilgiler silinecek. İlan listeniz ve profil adınız kalır.', 'Bilgileri sil')) return;
+  if (!await ask('2/2 - Son kez: Emin misiniz? Bu işlem geri alınamaz.', 'Bilgileri sil')) return;
+  const current = activeProfile();
+  const cleared = { id: current.id, isim: current.isim };
+  userProfiles = userProfiles.map(p => p.id === cleared.id ? cleared : p);
+  saveProfiles(userProfiles);
+  showProfile();
+  render();
+});
+
+// Ad doğrudan hapın içinde yazılır, her tuşta kaydedilir
+$('pillName').addEventListener('input', () => {
+  const data = { ...activeProfile(), isim: $('pillName').value.trim() };
+  userProfiles = userProfiles.map(p => p.id === data.id ? data : p);
+  saveProfiles(userProfiles);
+  updatePill(data);
+  updateSwitcher();
+});
+$('pillName').addEventListener('keydown', e => { if (e.key === 'Enter') $('pillName').blur(); });
+$('infoBtn').addEventListener('click', () => $('infoDialog').showModal());
+$('infoClose').addEventListener('click', () => $('infoDialog').close());
+
+// Karanlık mod tercihi yalnızca düğmeye basılınca saklanır
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function showTheme() {
+  $('themeBtn').textContent = isDark() ? '☀️' : '🌙';
+  $('themeBtn').title = isDark() ? 'Aydınlık mod' : 'Karanlık mod';
+  $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#0e1116' : '#f5f6f8';
+}
+$('themeBtn').addEventListener('click', () => {
+  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('ilanTema', document.documentElement.dataset.theme); } catch {}
+  showTheme();
+});
+showTheme();
+
+showProfile();
+$('profileBox').open = !(ME.birth && ME.edu);
+render();
+</script>
+</body>
+</html>

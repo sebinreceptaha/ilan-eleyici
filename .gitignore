@@ -1,0 +1,6 @@
+# Yalnızca uygulama dosyaları yüklenir; yedek ve ilan dosyaları kişisel bilgi içerebilir
+*
+!.gitignore
+!index.html
+!README.md
+!LICENSE
