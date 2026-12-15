@@ -25,3 +25,7 @@ KPSS'li memur ve sözleşmeli personel ilanları ile kamu işçi ilanlarına bak
 - Resimleri ve taranmış PDF'leri okuyamaz.
 - En iyi Chrome'da çalışır. Firefox ve Safari'de denenmedi.
 - Resmî bir uygulama değildir; ÖSYM veya başka bir kurumla bağlantısı yoktur.
+
+## Lisans
+
+MIT lisansı ile yayınlanmıştır. Kodu serbestçe kullanabilir, değiştirebilir ve paylaşabilirsiniz; ayrıntılar [LICENSE](LICENSE) dosyasında.
