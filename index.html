@@ -532,10 +532,7 @@ function loadProfiles() {
     const list = JSON.parse(localStorage.getItem(PROFILES));
     if (Array.isArray(list) && list.length) return list;
   } catch {}
-  // Eski tek profilli sürümden geçiş
-  let legacy = {};
-  try { legacy = JSON.parse(localStorage.getItem('ilanProfil')) || {}; } catch {}
-  return [{ id: newId(), ...legacy }];
+  return [{ id: newId() }];
 }
 function saveProfiles(list) {
   try { localStorage.setItem(PROFILES, JSON.stringify(list)); } catch { $('warning').textContent = 'Bilgileriniz bu tarayıcıda kaydedilemedi.'; }
