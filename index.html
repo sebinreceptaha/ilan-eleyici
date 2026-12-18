@@ -88,6 +88,7 @@
   #infoDialog p { margin: 0; }
   #infoDialog ul, #infoDialog ol { margin: 0; padding-left: 20px; font-size: 14px; }
   #infoDialog li { margin-bottom: 5px; }
+  #infoDialog ul + p { margin-top: 16px; }
   #infoDialog .source { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
   .source a { color: var(--applied); }
   .pickRow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
@@ -303,7 +304,7 @@
   <h3>Nasıl kullanılır?</h3>
   <ol>
     <li>Baktığınız ilan türünü seçin ve bilgilerinizi bir kez doldurun.</li>
-    <li>İlan metnini yapıştırın ya da PDF, Word (.docx) veya TXT dosyasını seçin. Bilgisayarda dosyaları sayfaya sürükleyebilirsiniz, birkaçı birden olur.</li>
+    <li>İlan metnini yapıştırın ya da PDF, Word (.docx) veya TXT dosyasını seçin ya da sayfaya sürükleyin.</li>
     <li>Sonuca bakın, başvurduğunuz ilanları işaretleyin.</li>
     <li>Başka biri için de bakacaksanız sağ üstteki oktan yeni profil ekleyin.</li>
   </ol>
@@ -313,24 +314,18 @@
     <li><b>Uygun:</b> Okunan şartların hepsi size uyuyor.</li>
     <li><b>Kontrol Edilecek:</b> Bir şart okunamadı veya kadroya göre değişiyor, ilana kendiniz bakın.</li>
     <li><b>Uygun Olmayan:</b> En az bir şart size uymuyor. Nedeni ilanın altında yazar.</li>
-    <li>Kararı yanlış bulursanız "Kontrol Edilecekler"deki ilanı kendiniz "Uygun" veya "Uygun değil" yapabilirsiniz.</li>
+    <li>"Kontrol Edilecekler"deki bir ilana baktıktan sonra onu kendiniz "Uygun" veya "Uygun değil" yapabilirsiniz.</li>
   </ul>
 
   <h3>Bilgileriniz nerede?</h3>
   <ul>
     <li>Profiliniz, ilanlarınız ve notlarınız yalnızca bu cihazdaki tarayıcıda saklanır. Seçtiğiniz dosyalar da burada okunur, hiçbir yere gönderilmez.</li>
     <li>Üyelik, reklam ve takip yoktur.</li>
-    <li>PDF okuma aracı açılışta internetten (cdnjs) indirilir. Bu sırada bilgileriniz gönderilmez.</li>
-    <li>Bu tarayıcıyı kullanan başka biri kayıtlarınızı görebilir. Ortak bilgisayarda işiniz bitince bilgilerinizi ve ilanlarınızı silin.</li>
-    <li>Tarayıcı verilerini temizlerseniz kayıtlar da silinir. "İşlemler" menüsündeki yedek ilanlarınızı ve notlarınızı kapsar, profil bilgilerinizi kapsamaz.</li>
+    <li>Ortak bilgisayarda işiniz bitince bilgilerinizi ve ilanlarınızı silin.</li>
+    <li>İlanlarınızı ve notlarınızı "İşlemler" menüsünden yedekleyebilirsiniz.</li>
   </ul>
 
-  <h3>Bilmeniz gerekenler</h3>
-  <ul>
-    <li>Sabit kurallarla çalışır, yapay zeka kullanmaz ve yanılabilir. Başvurmadan önce ilanın aslını mutlaka okuyun.</li>
-    <li>Resimleri ve taranmış (fotoğraf gibi) PDF'leri okuyamaz. Böyle ilanlarda metni yapıştırın.</li>
-    <li>Resmî bir uygulama değildir; ÖSYM veya başka bir kurumla bağlantısı yoktur.</li>
-  </ul>
+  <p>Resmî bir uygulama değildir. Başvurmadan önce ilanın aslını okuyun.</p>
 
   <p class="source"><a href="https://github.com/sebinreceptaha/ilan-eleyici" target="_blank" rel="noopener">Projenin GitHub sayfası</a></p>
 
