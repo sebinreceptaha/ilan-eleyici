@@ -4,8 +4,6 @@ Kamu ilanlarını girdiğiniz bilgilerle karşılaştırır, size uygun olup olm
 
 **Hemen kullanın: https://sebinreceptaha.github.io/ilan-eleyici/**
 
-*English version below.*
-
 ## Nasıl kullanılır?
 
 1. [Siteyi açın](https://sebinreceptaha.github.io/ilan-eleyici/).
